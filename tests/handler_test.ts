@@ -225,6 +225,7 @@ Deno.test("tokenize: browser gets the meeting with a token", async () => {
   assert.equal(payload.sub, "team");
   assert.equal(payload.room, "room");
   assert.equal(Number(payload.exp) - Number(payload.iat), JWT_EXP_SECOND);
+  assert.equal(payload.nbf, undefined);
   assert.deepEqual(payload.context, {
     user: {
       id: "u1",

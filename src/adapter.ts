@@ -289,8 +289,9 @@ async function generateJwt(
     iss: JWT_APP_ID,
     sub: sub,
     room: room,
+    // No nbf. It is optional and Prosody checks it without any leeway, so a
+    // rounded or skewed clock could reject a fresh token.
     iat: getNumericDate(0),
-    nbf: getNumericDate(0),
     exp: getNumericDate(JWT_EXP_SECOND),
     context: createContext(userInfo),
   };
