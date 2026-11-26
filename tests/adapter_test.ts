@@ -51,7 +51,7 @@ Deno.test("escapeHtml: keeps a normal meeting URI", () => {
 // generateHash
 // -----------------------------------------------------------------------------
 Deno.test("generateHash: only the adapter flag without overrides", () => {
-  assert.equal(generateHash(JSON.stringify({ room: "r" })), "adapter=true");
+  assert.equal(generateHash({ room: "r" }), "adapter=true");
 });
 
 Deno.test("generateHash: keeps only the allowed overrides", () => {
@@ -67,7 +67,7 @@ Deno.test("generateHash: keeps only the allowed overrides", () => {
   };
 
   assert.equal(
-    generateHash(JSON.stringify(state)),
+    generateHash(state),
     "adapter=true" +
       "&config.startWithAudioMuted=true" +
       "&interfaceConfig.APP_NAME=%22My%20Meet%22" +
@@ -79,19 +79,9 @@ Deno.test("generateHash: encodes the special characters", () => {
   const state = { room: "r", "config.subject": `a&b#c "d"` };
 
   assert.equal(
-    generateHash(JSON.stringify(state)),
+    generateHash(state),
     "adapter=true&config.subject=%22a%26b%23c%20%5C%22d%5C%22%22",
   );
-});
-
-Deno.test("generateHash: only the adapter flag for an invalid state", () => {
-  const error = console.error;
-  console.error = () => {};
-  try {
-    assert.equal(generateHash("not json"), "adapter=true");
-  } finally {
-    console.error = error;
-  }
 });
 
 // -----------------------------------------------------------------------------

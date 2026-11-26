@@ -36,7 +36,7 @@ interface StateType {
   ios?: boolean;
   room: string;
   tenant?: string;
-  [key: string]: boolean | string | undefined;
+  [key: string]: unknown;
 }
 
 const enum ClientType {
@@ -302,26 +302,20 @@ async function generateJwt(
 // -----------------------------------------------------------------------------
 // Generate hashes for Jitsi session.
 // -----------------------------------------------------------------------------
-function generateHash(jsonState: string): string {
+function generateHash(state: StateType): string {
   let hash = "adapter=true";
 
-  try {
-    const state = JSON.parse(jsonState) as StateType;
+  for (const key in state) {
+    // See https://github.com/jitsi/jitsi-meet for allowed hashes.
+    // react/features/authentication/functions.any.ts
+    if (
+      !key.startsWith("config.") &&
+      !key.startsWith("interfaceConfig.") &&
+      !key.startsWith("iceServers.")
+    ) continue;
 
-    for (const key in state) {
-      // See https://github.com/jitsi/jitsi-meet for allowed hashes.
-      // react/features/authentication/functions.any.ts
-      if (
-        !key.startsWith("config.") &&
-        !key.startsWith("interfaceConfig.") &&
-        !key.startsWith("iceServers.")
-      ) continue;
-
-      hash = `${hash}&${encodeURIComponent(key)}`;
-      hash = `${hash}=${encodeURIComponent(JSON.stringify(state[key]))}`;
-    }
-  } catch (e) {
-    console.error(e);
+    hash = `${hash}&${encodeURIComponent(key)}`;
+    hash = `${hash}=${encodeURIComponent(JSON.stringify(state[key]))}`;
   }
 
   return hash;
@@ -477,7 +471,7 @@ function loginFailed(
     if (!state.room) throw new Error("room not found in state");
 
     const client = detectClientType(state);
-    const hash = generateHash(jsonState);
+    const hash = generateHash(state);
     const uri = getMeetingUri(
       host,
       state.tenant,
@@ -544,7 +538,7 @@ async function tokenize(req: Request): Promise<Response> {
     // Generate Jitsi token.
     const jwt = await generateJwt(sub, room, userInfo);
     // Generate Jitsi hash.
-    const hash = generateHash(jsonState);
+    const hash = generateHash(state);
     // Get URI of the Jitsi meeting. Use unmodified path (state.tenant) which is
     // different than the tenant in JWT context.
     const uri = getMeetingUri(host, state.tenant, room, jwt, hash, client);
