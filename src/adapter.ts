@@ -25,6 +25,14 @@ import type { UserInfo } from "./context.ts";
 const DISCOVERY_URL = `${OIDC_ISSUER_URL}/.well-known/openid-configuration`;
 // Do not let a hanging OIDC provider hang the requests, in milliseconds.
 const FETCH_TIMEOUT = 10000;
+// The OIDC provider returns an error instead of a code if the login fails.
+// These are the errors of a silent login (prompt=none) without a session.
+const SILENT_LOGIN_ERRORS = [
+  "login_required",
+  "interaction_required",
+  "consent_required",
+  "account_selection_required",
+];
 let AUTH_ENDPOINT = "";
 let TOKEN_ENDPOINT = "";
 let USERINFO_ENDPOINT = "";
@@ -108,7 +116,7 @@ async function setCryptoKey() {
       name: "HMAC",
       hash: JWT_HASH,
     },
-    true,
+    false,
     ["sign"],
   );
 }
@@ -359,7 +367,7 @@ function getMeetingUri(
   // sends it to a server, so it stays out of the access logs and the Referer.
   // Jitsi parses hash values as JSON, so the token must be a quoted string.
   if (jwt) uri += `&jwt=${encodeURIComponent(JSON.stringify(jwt))}`;
-  if (client == ClientType.android) {
+  if (client === ClientType.android) {
     uri += "#Intent;scheme=org.jitsi.meet;package=org.jitsi.meet;end";
   }
 
@@ -387,7 +395,7 @@ function escapeHtml(value: string): string {
 // -----------------------------------------------------------------------------
 function generateTokenizeResponse(uri: string, client: ClientType): Response {
   // Normal browser client, redirect to the meeting page.
-  if (client == ClientType.browser) {
+  if (client === ClientType.browser) {
     return Response.redirect(uri, STATUS_CODE.Found);
   }
 
@@ -510,15 +518,8 @@ async function tokenize(req: Request): Promise<Response> {
   const url = new URL(req.url);
   const searchParams = url.searchParams;
   const jsonState = searchParams.get("state");
-  // The OIDC provider returns an error instead of a code if the login fails.
-  // These are the errors of a silent login (prompt=none) without a session.
   const error = searchParams.get("error");
-  const silent = [
-    "login_required",
-    "interaction_required",
-    "consent_required",
-    "account_selection_required",
-  ].includes(error ?? "");
+  const silent = SILENT_LOGIN_ERRORS.includes(error ?? "");
 
   try {
     if (!host) throw new Error("host not found");
