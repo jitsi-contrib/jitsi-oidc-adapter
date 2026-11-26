@@ -98,6 +98,8 @@ Points that are not obvious:
 - `JWT_ALG` and `JWT_HASH` must match, for example `HS256` and `SHA-256`. Only
   HMAC algorithms work.
 - The default `JWT_APP_SECRET` is not rejected at start. Recorded, not planned.
+- Secrets are never logged. The start log masks `OIDC_CLIENT_SECRET` and
+  `JWT_APP_SECRET`.
 
 ## Deployment
 
