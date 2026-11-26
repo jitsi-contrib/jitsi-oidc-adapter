@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { decodeBase64Url } from "jsr:@std/encoding@^1.0.10/base64url";
 import {
   AUTO_RETURN_TO_APP,
+  JWT_ALG,
   JWT_APP_ID,
   JWT_APP_SECRET,
   JWT_EXP_SECOND,
@@ -23,8 +24,13 @@ import { handler, setCryptoKey } from "../src/adapter.ts";
 const HOST = "meet.example.com";
 const IDP = "https://idp.example.com";
 const DISCOVERY_URL = `${OIDC_ISSUER_URL}/.well-known/openid-configuration`;
-const STATE = JSON.stringify({ room: "room", tenant: "team" });
-const GUEST_URI = `https://${HOST}/team/room#adapter=true`;
+const STATE = JSON.stringify({
+  room: "room",
+  tenant: "team",
+  "config.startWithAudioMuted": true,
+});
+const GUEST_URI =
+  `https://${HOST}/team/room#adapter=true&config.startWithAudioMuted=true`;
 
 // -----------------------------------------------------------------------------
 // Fake OIDC provider
@@ -104,13 +110,17 @@ function findCall(url: string): Call {
   return call;
 }
 
-// Split the jwt out of the meeting URI, check its signature and return its
-// payload.
+// Split the jwt out of the meeting URI, check its header and signature and
+// return its payload.
 async function verifyJwt(uri: string): Promise<Record<string, unknown>> {
   const match = uri.match(/&jwt=%22([^%]+)%22/);
   assert.ok(match, `no jwt in ${uri}`);
 
   const [header, payload, signature] = match[1].split(".");
+  assert.deepEqual(
+    JSON.parse(new TextDecoder().decode(decodeBase64Url(header))),
+    { typ: "JWT", alg: JWT_ALG },
+  );
   const key = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(JWT_APP_SECRET),
@@ -145,7 +155,7 @@ async function assertLoginFailed(res: Response) {
   assert.equal(res.headers.get("content-type"), "text/html; charset=utf-8");
   assert.equal(res.headers.get("location"), null);
   assert.equal(res.headers.get("refresh"), null);
-  assert.equal(href, GUEST_URI);
+  assert.equal(href, GUEST_URI.replaceAll("&", "&amp;"));
 }
 
 // -----------------------------------------------------------------------------
@@ -226,7 +236,7 @@ Deno.test("tokenize: browser gets the meeting with a token", async () => {
   const location = res.headers.get("location") ?? "";
 
   assert.equal(res.status, 302);
-  assert.ok(location.startsWith(`https://${HOST}/team/room#adapter=true&jwt=`));
+  assert.ok(location.startsWith(`${GUEST_URI}&jwt=`));
 
   const payload = await verifyJwt(location);
   assert.equal(payload.aud, JWT_APP_ID);
