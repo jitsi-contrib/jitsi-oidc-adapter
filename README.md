@@ -18,8 +18,7 @@ to provide more general OIDC support.
   consumer.
 - Better integration with Jitsi's built-in features for authentication flow.
 - Allows guest users and `wait for host` screen if needed.
-- Returns the user to the meeting without a token, as a guest, if the login
-  fails.
+- Shows a page with a link back to the meeting if the login fails.
 - Optional silent login. It logs the user in without any interaction if there is
   already a session on the OIDC provider. Otherwise the user stays a guest. To
   enable it, add this line to Jitsi's `plugin.head.html`. Keep it a plain
