@@ -347,8 +347,11 @@ function getMeetingUri(
   let uri = `${host}/${tenant}/${room}`;
   uri = uri.replace(/\/+/g, "/");
   uri = `${scheme}://${uri}`;
-  if (jwt) uri += `?jwt=${jwt}`;
   uri += `#${hash}`;
+  // Keep the token in the hash. Unlike the query string, the browser never
+  // sends it to a server, so it stays out of the access logs and the Referer.
+  // Jitsi parses hash values as JSON, so the token must be a quoted string.
+  if (jwt) uri += `&jwt=${encodeURIComponent(JSON.stringify(jwt))}`;
   if (client == ClientType.android) {
     uri += "#Intent;scheme=org.jitsi.meet;package=org.jitsi.meet;end";
   }
@@ -488,8 +491,8 @@ async function tokenize(req: Request): Promise<Response> {
 //
 //   <script src="/oidc/silent-login.js"></script>
 //
-// - Skip if the URL has already a token or if the adapter has already handled
-//   it (adapter=true in the hash)
+// - Skip if the URL has already a token, in the query or in the hash, or if the
+//   adapter has already handled it (adapter=true in the hash)
 // - Skip if there is no room in the path, e.g. / or /tenant/
 // - Redirect the user to the auth page with prompt=none. The user comes back
 //   with a token if there is a session on the OIDC provider, or as a guest if
@@ -503,6 +506,7 @@ function silentLogin(): Response {
 
       const params = url.hash.substring(1).split("&").filter(Boolean);
       if (params.includes("adapter=true")) return;
+      if (params.some((p) => p.startsWith("jwt="))) return;
 
       const folders = url.pathname.split("/");
       const room = folders.pop();
