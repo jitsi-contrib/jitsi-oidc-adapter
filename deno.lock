@@ -1,0 +1,22 @@
+{
+  "version": "5",
+  "specifiers": {
+    "jsr:@emrahcom/jwt@~0.4.8": "0.4.10",
+    "jsr:@std/encoding@^1.0.10": "1.0.11",
+    "jsr:@std/http@^1.0.25": "1.1.4"
+  },
+  "jsr": {
+    "@emrahcom/jwt@0.4.10": {
+      "integrity": "bca551e4695976f30e087572152b1629820d89453dbcb15c3bc23bfda19c0225",
+      "dependencies": [
+        "jsr:@std/encoding"
+      ]
+    },
+    "@std/encoding@1.0.11": {
+      "integrity": "e7cef2f0b3153bccc17431e7c864a1de03a4b6d9647389c43e08aaa775d37385"
+    },
+    "@std/http@1.1.4": {
+      "integrity": "4f1575226ca7c0df1df38b26d50265fed30869b2a63ab867edc5b92492150c8c"
+    }
+  }
+}

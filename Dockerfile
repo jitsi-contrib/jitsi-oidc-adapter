@@ -14,11 +14,12 @@ LABEL version="v20261117"
 WORKDIR /app
 
 COPY --from=trivy /container.json /SBOM/container.json
-COPY src/config.ts src/context.ts src/adapter.ts /app/
+COPY src/config.ts src/context.ts src/adapter.ts deno.lock /app/
 COPY docker-entrypoint.sh /usr/local/bin/
 RUN \
-  deno cache /app/adapter.ts && \
-  deno info /app/adapter.ts --json > /SBOM/application-dependencies.json && \
+  deno cache --lock=/app/deno.lock --frozen /app/adapter.ts && \
+  deno info --lock=/app/deno.lock --frozen /app/adapter.ts --json \
+    > /SBOM/application-dependencies.json && \
   chmod +x /usr/local/bin/docker-entrypoint.sh
 
 ENV OIDC_ISSUER_URL="https://ucs-sso-ng.mydomain.corp/realms/ucs"

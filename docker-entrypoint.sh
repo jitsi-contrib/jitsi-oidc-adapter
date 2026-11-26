@@ -8,4 +8,5 @@ then
     export IGNORE_CERT_ERRORS="--unsafely-ignore-certificate-errors"
 fi
 
-exec deno run --allow-net --allow-env $IGNORE_CERT_ERRORS /app/adapter.ts
+exec deno run --lock=/app/deno.lock --frozen --allow-net --allow-env \
+    $IGNORE_CERT_ERRORS /app/adapter.ts
