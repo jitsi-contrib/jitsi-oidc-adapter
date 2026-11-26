@@ -10,11 +10,11 @@ provider or an admin sees needs a clear reason and a note in the specs.
 
 ## Specs
 
-- `specs/` is authoritative; code follows it. Write only what the next change
+- `specs/` is authoritative. Code follows it. Write only what the next change
   needs and update the specs in the same commit as the code.
 - Each rule that is not obvious from the code carries a short "why". Things we
   chose not to do are recorded too, so they are not raised again.
-- `specs/glossary.md` lists the terms; update it with every term change.
+- `specs/glossary.md` lists the terms. Update it with every term change.
 
 ## Verification commands
 
@@ -38,6 +38,6 @@ internal and not covered by this rule.
 
 ## Commits
 
-Type prefix (`feat`, `fix`, `refactor`, `test`, `docs`, `ci`, `build`,
-`chore`), a short subject and a short body when the reason is not obvious. One
-atomic change per commit.
+Type prefix (`feat`, `fix`, `refactor`, `test`, `docs`, `ci`, `build`, `chore`),
+a short subject and a short body when the reason is not obvious. One atomic
+change per commit.

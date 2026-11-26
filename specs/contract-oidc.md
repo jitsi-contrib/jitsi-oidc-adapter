@@ -18,22 +18,22 @@ GET to `authorization_endpoint`:
 | `response_type` | `code`                                  |
 | `scope`         | `OIDC_SCOPES`                           |
 | `prompt`        | `none` for silent login, else `consent` |
-| `redirect_uri`  | `https://<host>/oidc/tokenize`, fixed   |
+| `redirect_uri`  | `https://<Host header>/oidc/tokenize`   |
 | `state`         | The state from Jitsi, unchanged         |
 
 - `redirect_uri` has no query. Why: providers such as Keycloak match the
-  registered redirect URI exactly (PR #5, commit `8809aeb`).
-- Open: `prompt=consent` is not the OIDC default. Providers that honour
-  it (Entra ID, Google) may show the consent screen at each login. Needs a
-  test against the provider before a change.
+  registered redirect URI exactly.
+- Open: `prompt=consent` is not the OIDC default. Providers that honour it
+  (Entra ID, Google) may show the consent screen at each login. Needs a test
+  against the provider before a change.
 
 ## Callback
 
-The provider redirects to `/oidc/tokenize` with `code` and `state`, or with
-`error` and `state`.
+The provider redirects to `/oidc/tokenize` with `code` and `state`. On an error
+it sends `error` and `state` instead.
 
-These errors mean a silent login without a usable session. The user returns
-as a guest:
+These errors mean a silent login without a usable session. The user returns as a
+guest:
 
 - `login_required`
 - `interaction_required`
@@ -44,15 +44,15 @@ Every other error is a failed login. See `architecture.md`.
 
 ## Token request
 
-POST to `token_endpoint`, form encoded: `grant_type=authorization_code`,
-`code`, `redirect_uri` and `state`.
+POST to `token_endpoint`, form encoded: `grant_type=authorization_code`, `code`,
+`redirect_uri` and `state`.
 
-- Client authentication: with `OIDC_CLIENT_SECRET`, HTTP Basic with the
-  client id and secret. Without it, `client_id` in the body (public client).
-- `state` is not a token request parameter. It came in with PR #5, when the
-  state moved out of `redirect_uri`. Kept: providers must ignore unknown
-  parameters, and removing it gains nothing.
-- The answer must have `access_token`.
+- Client authentication: with `OIDC_CLIENT_SECRET`, HTTP Basic with the client
+  id and secret. Without it, `client_id` in the body (public client).
+- `state` is not a token request parameter. It is kept: providers ignore unknown
+  parameters and removing it gains nothing.
+- The answer must have `access_token`. The ID token is not used. Why: the user
+  info gives the same claims without a signature check.
 
 ## User info
 
@@ -60,10 +60,4 @@ GET to `userinfo_endpoint` with `Authorization: Bearer <access token>`.
 
 - `sub` is required.
 - `name`, `preferred_username` and `email` are used if present, see
-  `contract-jitsi.md`.
-
-## Network
-
-- Every request has a 10 second timeout.
-- `ALLOW_UNSECURE_CERT=true` (Docker) or the testing line of the standalone
-  start script turns off the certificate check. Only for tests.
+  `src/context.ts`.
