@@ -1,5 +1,15 @@
 # Development Notes
 
+## Updating the dependencies
+
+The Docker image uses the versions in `deno.lock`. To update them, recreate the
+lock and commit it:
+
+```bash
+rm deno.lock
+deno cache --lock=deno.lock src/adapter.ts
+```
+
 ## Building the image
 
 ```bash
