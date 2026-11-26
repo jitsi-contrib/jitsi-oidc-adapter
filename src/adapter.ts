@@ -124,13 +124,16 @@ async function getEndpoints() {
     if (!res.ok) throw new Error("Failed to get endpoints");
 
     const config = await res.json();
-    AUTH_ENDPOINT = config.authorization_endpoint || "";
-    TOKEN_ENDPOINT = config.token_endpoint || "";
-    USERINFO_ENDPOINT = config.userinfo_endpoint || "";
+    const auth = config.authorization_endpoint;
+    const token = config.token_endpoint;
+    const userinfo = config.userinfo_endpoint;
 
-    if (!AUTH_ENDPOINT || !TOKEN_ENDPOINT || !USERINFO_ENDPOINT) {
-      throw new Error("Missing endpoint");
-    }
+    // Keep all or none, so that one check is enough.
+    if (!auth || !token || !userinfo) throw new Error("Missing endpoint");
+
+    AUTH_ENDPOINT = auth;
+    TOKEN_ENDPOINT = token;
+    USERINFO_ENDPOINT = userinfo;
 
     console.log(`AUTH_ENDPOINT: ${AUTH_ENDPOINT}`);
     console.log(`TOKEN_ENDPOINT: ${TOKEN_ENDPOINT}`);
@@ -141,11 +144,18 @@ async function getEndpoints() {
 }
 
 // -----------------------------------------------------------------------------
+// Discover the OIDC endpoints if they are not known yet.
+// -----------------------------------------------------------------------------
+async function ensureEndpoints() {
+  if (!AUTH_ENDPOINT) await getEndpoints();
+  if (!AUTH_ENDPOINT) throw new Error("Missing OIDC endpoints");
+}
+
+// -----------------------------------------------------------------------------
 // Prepare the auth URI for the OIDC auth page.
 // -----------------------------------------------------------------------------
 async function getAuthUri(redirectUri: string, state: string, prompt: string) {
-  if (!AUTH_ENDPOINT) await getEndpoints();
-  if (!AUTH_ENDPOINT) throw new Error("Missing authentication endpoint");
+  await ensureEndpoints();
 
   const params = new URLSearchParams({
     client_id: OIDC_CLIENT_ID,
@@ -232,8 +242,7 @@ async function getAccessToken(
     data.append("client_id", OIDC_CLIENT_ID);
   }
 
-  if (!TOKEN_ENDPOINT) await getEndpoints();
-  if (!TOKEN_ENDPOINT) throw new Error("Missing token endpoint");
+  await ensureEndpoints();
 
   // Send the request for the access token.
   const res = await fetch(TOKEN_ENDPOINT, {
@@ -255,8 +264,7 @@ async function getAccessToken(
 async function getUserInfo(
   accessToken: string,
 ): Promise<UserInfo> {
-  if (!USERINFO_ENDPOINT) await getEndpoints();
-  if (!USERINFO_ENDPOINT) throw new Error("Missing userinfo endpoint");
+  await ensureEndpoints();
 
   // Send request for the user info.
   const res = await fetch(USERINFO_ENDPOINT, {

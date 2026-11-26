@@ -36,6 +36,7 @@ interface Call {
 
 const idp = {
   discoveryOk: true,
+  discoveryPartial: false,
   tokenTimeout: false,
   token: { access_token: "access-token" } as Record<string, unknown>,
   userInfo: { sub: "u1", name: "Jane" } as Record<string, unknown>,
@@ -44,6 +45,7 @@ let calls: Call[] = [];
 
 function resetIdp() {
   idp.discoveryOk = true;
+  idp.discoveryPartial = false;
   idp.tokenTimeout = false;
   idp.token = { access_token: "access-token" };
   idp.userInfo = { sub: "u1", name: "Jane" };
@@ -61,7 +63,7 @@ globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) => {
     return Promise.resolve(Response.json({
       authorization_endpoint: `${IDP}/auth`,
       token_endpoint: `${IDP}/token`,
-      userinfo_endpoint: `${IDP}/userinfo`,
+      userinfo_endpoint: idp.discoveryPartial ? undefined : `${IDP}/userinfo`,
     }));
   }
   if (url === `${IDP}/token`) {
@@ -161,6 +163,13 @@ Deno.test("auth: discovery fails", async (t) => {
   await t.step("interactive login shows the failed page", async () => {
     resetIdp();
     idp.discoveryOk = false;
+    const res = await get("/oidc/auth", { state: STATE });
+    await assertLoginFailed(res);
+  });
+
+  await t.step("a missing endpoint fails and caches nothing", async () => {
+    resetIdp();
+    idp.discoveryPartial = true;
     const res = await get("/oidc/auth", { state: STATE });
     await assertLoginFailed(res);
   });
