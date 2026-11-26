@@ -1,5 +1,15 @@
 # Development Notes
 
+## Running the tests
+
+The tests read the config once per run. The second run covers the client secret
+and the auto return to the app:
+
+```bash
+deno test --allow-env tests/
+OIDC_CLIENT_SECRET=s AUTO_RETURN_TO_APP=true deno test --allow-env tests/
+```
+
 ## Updating the dependencies
 
 The Docker image uses the versions in `deno.lock`. To update them, recreate the
