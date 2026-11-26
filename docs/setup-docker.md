@@ -63,6 +63,10 @@ docker run -d \
   - Observe if the browser tab fails to close or displays an error after
     returning to the app.
 
+See
+[Adapter settings](setup-standalone.md#323-adapter-settings)
+for all settings.
+
 ## 2. Jitsi
 
 ### 2.1 OIDC adapter as a proxy
@@ -134,7 +138,8 @@ activate "wait for host" feature:
 ### 2.4 Silent login (optional)
 
 The silent login logs the user in without any interaction if there is already a
-session on the OIDC provider. Otherwise the user stays a guest.
+session on the OIDC provider. Otherwise the user stays a guest. It is skipped
+when Jitsi runs in a frame, e.g. with the IFrame API or in the Electron app.
 
 Create `~/.jitsi-meet-cfg/web/plugin.head.html` with the following line:
 

@@ -20,6 +20,7 @@
   - [6.3 VirtualHost for Guest](#63-virtualhost-for-guest)
   - [6.4 Restart Prosody](#64-restart-prosody)
   - [6.5 Jitsi-meet](#65-jitsi-meet)
+- [7. Silent login (optional)](#7-silent-login-optional)
 
 The setup guide to install `Jitsi OIDC Adapter` on a standalone Jitsi server.
 
@@ -129,6 +130,11 @@ You may also use environment variables instead of updating this config file.
   Required if client authentication is enabled in the OIDC provider, must be
   empty otherwise.
 
+- `OIDC_SCOPES`
+
+  The scopes requested from the OIDC provider\
+  Default: `openid profile email`
+
 - `JWT_APP_ID`
 
   The token `app_id`\
@@ -143,10 +149,22 @@ You may also use environment variables instead of updating this config file.
 
   The token expire time
 
+- `JWT_ALG` and `JWT_HASH`
+
+  The signing algorithm of the token and its hash\
+  Default: `HS256` and `SHA-256`. They must match: `HS256` with `SHA-256`,
+  `HS384` with `SHA-384` or `HS512` with `SHA-512`.
+
 - `HOSTNAME`
 
   The IP address for the adapter service. Don't update its default value since
   it is on the same server with `Nginx`.
+
+- `PORT`
+
+  The port for the adapter service\
+  Default: `9000`. If you change it, update `proxy_pass` in the `Nginx` config
+  too.
 
 - `AUTO_RETURN_TO_APP`
 
@@ -212,13 +230,12 @@ systemctl restart nginx
 
 ## 5. Jitsi-meet
 
-Set `tokenAuthUrl` and `tokenAuthUrlAutoRedirect` in `config.js`:
+Set `tokenAuthUrl` in `config.js`:
 
 ```bash
 DOMAIN=$(hocon -f /etc/jitsi/jicofo/jicofo.conf get jicofo.xmpp.client.xmpp-domain | xargs)
 
 echo "config.tokenAuthUrl = 'https://${DOMAIN}/oidc/auth?state={state}';" >> /etc/jitsi/meet/*-config.js
-echo "config.tokenAuthUrlAutoRedirect = true;" >> /etc/jitsi/meet/*-config.js
 ```
 
 ## 6. Guest users
@@ -317,3 +334,18 @@ DOMAIN=$(hocon -f /etc/jitsi/jicofo/jicofo.conf get jicofo.xmpp.client.xmpp-doma
 
 echo "config.hosts.anonymousdomain = 'guest.$DOMAIN';" >> /etc/jitsi/meet/*-config.js
 ```
+
+## 7. Silent login (optional)
+
+The silent login logs the user in without any interaction if there is already a
+session on the OIDC provider. Otherwise the user stays a guest. It is skipped
+when Jitsi runs in a frame, e.g. with the IFrame API or in the Electron app.
+
+Add the following line to `/usr/share/jitsi-meet/plugin.head.html`:
+
+```html
+<script src="/oidc/silent-login.js"></script>
+```
+
+**Important:** This file belongs to the `jitsi-meet-web` package. An upgrade of
+the package overwrites it, so add the line again after each upgrade.
