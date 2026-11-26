@@ -170,16 +170,17 @@ You may also use environment variables instead of updating this config file.
 
 #### 3.2.4 Production notes
 
-Disable the `testing` line and enable the `prod` line in
-[/home/adapter/app/adapter.sh](../templates/home/adapter/app/adapter.sh) if the
-OIDC provider has a trusted certificate. It should be for the production
-environment.
+[/home/adapter/app/adapter.sh](../templates/home/adapter/app/adapter.sh) comes
+with the `testing` line enabled. It runs the adapter with
+`--unsafely-ignore-certificate-errors`, so that an OIDC provider with a
+self-signed certificate works in a test environment. It does not check the
+certificate of the OIDC provider at all.
+
+For production, the OIDC provider must have a trusted certificate. Comment out
+the `deno run` line under `# testing` and enable the one under `# production`:
 
 ```bash
-# testing: allow self-signed certificate for the OIDC provider
-#deno run --allow-net --allow-env --unsafely-ignore-certificate-errors $BASEDIR/adapter.ts
-
-# prod
+# production
 deno run --allow-net --allow-env $BASEDIR/adapter.ts
 ```
 
