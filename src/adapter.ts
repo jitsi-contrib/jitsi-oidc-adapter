@@ -277,7 +277,7 @@ async function getUserInfo(
   });
   const userInfo = await res.json() as UserInfo;
 
-  // Sub is the mandotary field in response for a successful request.
+  // Sub is the mandatory field in response for a successful request.
   if (!userInfo.sub) throw new Error("No user info");
 
   return userInfo;
@@ -314,8 +314,7 @@ function generateHash(state: StateType): string {
   let hash = "adapter=true";
 
   for (const key in state) {
-    // See https://github.com/jitsi/jitsi-meet for allowed hashes.
-    // react/features/authentication/functions.any.ts
+    // Only the overrides that Jitsi allows in the state.
     if (
       !key.startsWith("config.") &&
       !key.startsWith("interfaceConfig.") &&
@@ -501,11 +500,10 @@ function loginFailed(
 // -----------------------------------------------------------------------------
 // - User comes here after redirected by the auth page with a short-term code
 // - Get the OIDC access token by using this short-term auth code
-// - Get the OIDC user info by using the access code
+// - Get the OIDC user info by using the access token
 // - Generate Jitsi's token by using the user info
 // - Redirect the user to Jitsi's meeting page with a token and hashes
-// - If anything fails, send the user back to the meeting without a token, see
-//   loginFailed
+// - If anything fails, see loginFailed
 // -----------------------------------------------------------------------------
 async function tokenize(req: Request): Promise<Response> {
   const host = req.headers.get("host");
@@ -531,7 +529,6 @@ async function tokenize(req: Request): Promise<Response> {
     const room = state.room;
     if (!room) throw new Error("room not found in state");
 
-    // Detect client type
     const client = detectClientType(state);
 
     if (error) throw new Error(`login failed: ${error}`);
@@ -539,16 +536,11 @@ async function tokenize(req: Request): Promise<Response> {
     const code = searchParams.get("code");
     if (!code) throw new Error("code not found");
 
-    // Get the OIDC access token by using the short-term auth code.
     const accessToken = await getAccessToken(host, code, jsonState);
-    // Get the OIDC user info by using the access token.
     const userInfo = await getUserInfo(accessToken);
-    // Generate Jitsi token.
     const jwt = await generateJwt(sub, room, userInfo);
-    // Generate Jitsi hash.
     const hash = generateHash(state);
-    // Get URI of the Jitsi meeting. Use unmodified path (state.tenant) which is
-    // different than the tenant in JWT context.
+    // Use the full tenant path here, not the last folder used for sub.
     const uri = getMeetingUri(host, state.tenant, room, jwt, hash, client);
 
     return generateTokenizeResponse(uri, client);
