@@ -296,6 +296,21 @@ Deno.test("tokenize: app gets a page with the meeting link", async () => {
   assert.equal(res.headers.get("refresh"), refresh);
 });
 
+Deno.test("tokenize: app gets a page for a non-ASCII room", async () => {
+  resetIdp();
+
+  const state = JSON.stringify({ room: "\u015Fehir", ios: true });
+  const res = await get("/oidc/tokenize", { code: "c1", state });
+  const body = await res.text();
+  const uri = `org.jitsi.meet://${HOST}/%C5%9Fehir#adapter=true&jwt=`;
+
+  assert.equal(res.status, 200);
+  assert.ok(body.includes(`<a href="${uri.replace("&", "&amp;")}`));
+  if (AUTO_RETURN_TO_APP) {
+    assert.ok(res.headers.get("refresh")?.startsWith(`0; url=${uri}`));
+  }
+});
+
 Deno.test("tokenize: guest after a silent login error", async (t) => {
   const errors = [
     "login_required",

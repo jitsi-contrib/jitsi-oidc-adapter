@@ -361,7 +361,10 @@ function getMeetingUri(
     uri += "#Intent;scheme=org.jitsi.meet;package=org.jitsi.meet;end";
   }
 
-  return uri;
+  // Percent-encode the non-ASCII characters, e.g. in the room name. The URI
+  // goes into the Refresh header, which accepts only Latin-1. Encoded parts
+  // stay as they are.
+  return new URL(uri).href;
 }
 
 // -----------------------------------------------------------------------------

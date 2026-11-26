@@ -148,6 +148,20 @@ Deno.test("getMeetingUri: keeps an encoded room as it is", () => {
   );
 });
 
+Deno.test("getMeetingUri: encodes a non-ASCII room", () => {
+  assert.equal(
+    getMeetingUri(
+      HOST,
+      "tak\u0131m",
+      "\u015Fehir",
+      undefined,
+      HASH,
+      ClientType.ios,
+    ),
+    "org.jitsi.meet://meet.example.com/tak%C4%B1m/%C5%9Fehir#adapter=true",
+  );
+});
+
 // -----------------------------------------------------------------------------
 // getSub
 // -----------------------------------------------------------------------------
