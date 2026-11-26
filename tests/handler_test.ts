@@ -24,6 +24,11 @@ const HOST = "meet.example.com";
 const IDP = "https://idp.example.com";
 const DISCOVERY_URL = `${OIDC_ISSUER_URL}/.well-known/openid-configuration`;
 const STATE = JSON.stringify({ room: "room", tenant: "team" });
+const SILENT_STATE = JSON.stringify({
+  room: "room",
+  tenant: "team",
+  silent: true,
+});
 const GUEST_URI = `https://${HOST}/team/room#adapter=true`;
 
 // -----------------------------------------------------------------------------
@@ -127,18 +132,43 @@ async function verifyJwt(uri: string): Promise<Record<string, unknown>> {
   return JSON.parse(new TextDecoder().decode(decodeBase64Url(payload)));
 }
 
+// A failed silent login returns the user to the meeting as a guest at once.
+function assertGuest(res: Response) {
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.get("location"), GUEST_URI);
+}
+
+// A failed interactive login shows a page with a link to the meeting, without
+// any automatic redirect.
+async function assertLoginFailed(res: Response) {
+  const body = await res.text();
+  const href = body.match(/<a href="([^"]*)">/)?.[1];
+
+  assert.equal(res.status, 401);
+  assert.equal(res.headers.get("content-type"), "text/html; charset=utf-8");
+  assert.equal(res.headers.get("location"), null);
+  assert.equal(res.headers.get("refresh"), null);
+  assert.equal(href, GUEST_URI);
+}
+
 // -----------------------------------------------------------------------------
 // /oidc/auth
 // Keep the discovery failure first. The endpoints are cached once found.
 // -----------------------------------------------------------------------------
-Deno.test("auth: guest when the discovery fails", async () => {
-  resetIdp();
-  idp.discoveryOk = false;
+Deno.test("auth: discovery fails", async (t) => {
+  await t.step("silent login returns as a guest", async () => {
+    resetIdp();
+    idp.discoveryOk = false;
+    const res = await get("/oidc/auth", { state: STATE, prompt: "none" });
+    assertGuest(res);
+  });
 
-  const res = await get("/oidc/auth", { state: STATE });
-
-  assert.equal(res.status, 302);
-  assert.equal(res.headers.get("location"), GUEST_URI);
+  await t.step("interactive login shows the failed page", async () => {
+    resetIdp();
+    idp.discoveryOk = false;
+    const res = await get("/oidc/auth", { state: STATE });
+    await assertLoginFailed(res);
+  });
 });
 
 Deno.test("auth: redirect to the OIDC auth page", async () => {
@@ -172,6 +202,15 @@ Deno.test("auth: prompt is none or consent", async () => {
 
   assert.equal(await prompt("none"), "none");
   assert.equal(await prompt("login"), "consent");
+});
+
+Deno.test("auth: silent login adds silent to the state", async () => {
+  resetIdp();
+
+  const res = await get("/oidc/auth", { state: STATE, prompt: "none" });
+  const location = new URL(res.headers.get("location") ?? "");
+
+  assert.equal(location.searchParams.get("state"), SILENT_STATE);
 });
 
 Deno.test("auth: unauthorized without a state", async () => {
@@ -271,41 +310,49 @@ Deno.test("tokenize: app gets a page with the meeting link", async () => {
   assert.equal(res.headers.get("refresh"), refresh);
 });
 
-Deno.test("tokenize: guest when the login fails", async (t) => {
-  const guest = async (params: Record<string, string>) => {
-    const res = await get("/oidc/tokenize", { state: STATE, ...params });
-    assert.equal(res.status, 302);
-    assert.equal(res.headers.get("location"), GUEST_URI);
-  };
+Deno.test("tokenize: login fails", async (t) => {
+  const failures: [string, () => void, Record<string, string>][] = [
+    ["error from the provider", () => {}, { error: "login_required" }],
+    ["no code", () => {}, {}],
+    ["no access token", () => {
+      idp.token = { error: "invalid_grant" };
+    }, { code: "c1" }],
+    ["no sub in the user info", () => {
+      idp.userInfo = { name: "Jane" };
+    }, { code: "c1" }],
+    ["timeout", () => {
+      idp.tokenTimeout = true;
+    }, { code: "c1" }],
+  ];
 
-  await t.step("error from the provider", async () => {
-    resetIdp();
-    await guest({ error: "login_required", code: "c1" });
-    assert.equal(calls.length, 0);
-  });
+  for (const [name, setup, params] of failures) {
+    await t.step(`${name}, silent login returns as a guest`, async () => {
+      resetIdp();
+      setup();
+      const state = SILENT_STATE;
+      assertGuest(await get("/oidc/tokenize", { state, ...params }));
+    });
 
-  await t.step("no code", async () => {
-    resetIdp();
-    await guest({});
-  });
+    await t.step(
+      `${name}, interactive login shows the failed page`,
+      async () => {
+        resetIdp();
+        setup();
+        const state = STATE;
+        await assertLoginFailed(
+          await get("/oidc/tokenize", { state, ...params }),
+        );
+      },
+    );
+  }
+});
 
-  await t.step("no access token", async () => {
-    resetIdp();
-    idp.token = { error: "invalid_grant" };
-    await guest({ code: "c1" });
-  });
+Deno.test("tokenize: no token request after an error", async () => {
+  resetIdp();
 
-  await t.step("no sub in the user info", async () => {
-    resetIdp();
-    idp.userInfo = { name: "Jane" };
-    await guest({ code: "c1" });
-  });
+  await get("/oidc/tokenize", { state: STATE, error: "access_denied" });
 
-  await t.step("timeout", async () => {
-    resetIdp();
-    idp.tokenTimeout = true;
-    await guest({ code: "c1" });
-  });
+  assert.equal(calls.length, 0);
 });
 
 Deno.test("tokenize: unauthorized without a valid state", async () => {

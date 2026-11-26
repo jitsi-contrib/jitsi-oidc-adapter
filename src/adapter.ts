@@ -35,6 +35,7 @@ interface StateType {
   electron?: boolean;
   ios?: boolean;
   room: string;
+  silent?: boolean;
   tenant?: string;
   [key: string]: boolean | string | undefined;
 }
@@ -163,26 +164,30 @@ async function getAuthUri(redirectUri: string, state: string, prompt: string) {
 // Redirect the user to the OIDC auth page to get the short-term auth code.
 // prompt=none asks for a silent login, without any interaction. The only other
 // prompt value is the default one, consent.
+// For a silent login, add silent=true to the state. The OIDC provider sends
+// the state back to tokenize, which needs it to handle a failure.
 // -----------------------------------------------------------------------------
 async function auth(req: Request): Promise<Response> {
   const host = req.headers.get("host");
   const url = new URL(req.url);
   const state = url.searchParams.get("state");
+  const silent = url.searchParams.get("prompt") === "none";
 
   try {
     if (!host) throw new Error("host not found");
     if (!state) throw new Error("state not found");
 
-    const prompt = url.searchParams.get("prompt") === "none"
-      ? "none"
-      : "consent";
+    const prompt = silent ? "none" : "consent";
+    const authState = silent
+      ? JSON.stringify({ ...JSON.parse(state), silent: true })
+      : state;
     const redirectUri = `https://${host}/oidc/tokenize`;
-    const authPage = await getAuthUri(redirectUri, state, prompt);
+    const authPage = await getAuthUri(redirectUri, authState, prompt);
 
     return Response.redirect(authPage, STATUS_CODE.Found);
   } catch (e) {
     console.error(e);
-    return returnAsGuest(host, state);
+    return loginFailed(host, state, silent);
   }
 }
 
@@ -418,13 +423,53 @@ function generateTokenizeResponse(uri: string, client: ClientType): Response {
 }
 
 // -----------------------------------------------------------------------------
-// If the login fails, return the user to the meeting without a token, as a
-// guest. This needs the meeting in the state. Without it, there is no meeting
-// to return to.
+// Generate the page for a failed interactive login. It links back to the
+// meeting, without a token, but never redirects by itself. If the meeting
+// does not allow guests, Jitsi sends the user to the login again, so an
+// automatic redirect would loop as long as the failure lasts.
 // -----------------------------------------------------------------------------
-function returnAsGuest(
+function generateLoginFailedResponse(uri: string): Response {
+  const body = `<!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <title>Login Failed</title>
+      <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1, shrink-to-fit=no"
+      >
+    </head>
+    <body>
+      <h1>Login Failed</h1>
+      <p>
+        <a href="${escapeHtml(uri)}">
+          <strong>Return to the meeting</strong>
+        </a>
+      </p>
+    </body>
+    </html>`;
+
+  const headers = new Headers();
+  headers.append("Content-Type", "text/html; charset=utf-8");
+
+  return new Response(body, {
+    status: STATUS_CODE.Unauthorized,
+    headers: headers,
+  });
+}
+
+// -----------------------------------------------------------------------------
+// If the login fails, the user goes back to the meeting without a token.
+// - Silent login: return as a guest at once. login_required is the normal
+//   answer if there is no session on the OIDC provider.
+// - Interactive login: show the login failed page with a link to the meeting.
+// This needs the meeting in the state. Without it, there is no meeting to
+// return to.
+// -----------------------------------------------------------------------------
+function loginFailed(
   host: string | null,
   jsonState: string | null,
+  silent: boolean,
 ): Response {
   try {
     if (!host) throw new Error("host not found");
@@ -444,6 +489,8 @@ function returnAsGuest(
       client,
     );
 
+    if (!silent) return generateLoginFailedResponse(uri);
+
     return generateTokenizeResponse(uri, client);
   } catch (e) {
     console.error(e);
@@ -457,20 +504,22 @@ function returnAsGuest(
 // - Get the OIDC user info by using the access code
 // - Generate Jitsi's token by using the user info
 // - Redirect the user to Jitsi's meeting page with a token and hashes
-// - If anything fails, redirect the user to Jitsi's meeting page without a
-//   token
+// - If anything fails, send the user back to the meeting without a token, see
+//   loginFailed
 // -----------------------------------------------------------------------------
 async function tokenize(req: Request): Promise<Response> {
   const host = req.headers.get("host");
   const url = new URL(req.url);
   const searchParams = url.searchParams;
   const jsonState = searchParams.get("state");
+  let silent = false;
 
   try {
     if (!host) throw new Error("host not found");
     if (!jsonState) throw new Error("state not found");
 
     const state = JSON.parse(jsonState) as StateType;
+    silent = state.silent === true;
     const sub = getSub(host, state.tenant);
     const room = state.room;
     if (!room) throw new Error("room not found in state");
@@ -501,7 +550,7 @@ async function tokenize(req: Request): Promise<Response> {
     return generateTokenizeResponse(uri, client);
   } catch (e) {
     console.error(e);
-    return returnAsGuest(host, jsonState);
+    return loginFailed(host, jsonState, silent);
   }
 }
 
