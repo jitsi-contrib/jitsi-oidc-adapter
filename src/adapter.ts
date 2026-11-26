@@ -360,6 +360,19 @@ function getMeetingUri(
 }
 
 // -----------------------------------------------------------------------------
+// Escape a value for HTML. The meeting URI contains the room and the tenant
+// from the state, which anyone can set.
+// -----------------------------------------------------------------------------
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// -----------------------------------------------------------------------------
 // Generate the response for the tokenize endpoint.
 // -----------------------------------------------------------------------------
 function generateTokenizeResponse(uri: string, client: ClientType): Response {
@@ -381,7 +394,7 @@ function generateTokenizeResponse(uri: string, client: ClientType): Response {
     <body>
       <h1>Meeting Authentication</h1>
       <p>
-        <a href="${uri}">
+        <a href="${escapeHtml(uri)}">
           <strong>Finish authentication and return to app</strong>
         </a>
       </p>
