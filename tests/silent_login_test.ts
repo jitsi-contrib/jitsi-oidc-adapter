@@ -10,11 +10,11 @@ const res = await handler(
 );
 const SCRIPT = await res.text();
 
-// Run the script on the given page URL. Return the redirect target, or
-// undefined if the script skips the redirect.
-function run(href: string): string | undefined {
+// Run the script on the given page URL, in a top window or in a frame. Return
+// the redirect target, or undefined if the script skips the redirect.
+function run(href: string, inFrame = false): string | undefined {
   let target: string | undefined;
-  const window = {
+  const window: Record<string, unknown> = {
     location: {
       href: href,
       replace: (url: string) => {
@@ -22,6 +22,8 @@ function run(href: string): string | undefined {
       },
     },
   };
+  window.self = window;
+  window.top = inFrame ? {} : window;
 
   new Function("window", SCRIPT)(window);
 
@@ -72,6 +74,26 @@ Deno.test("silent login: keep the hash values in the state", () => {
     "config.plain": "abc",
     "config.empty": "",
   });
+});
+
+Deno.test("silent login: drop the other hash values", () => {
+  const href = "https://meet.example.com/team/room" +
+    "#jitsi_meet_external_api_id=0" +
+    "&userInfo.displayName=%22Jane%22" +
+    "&room=%22other%22" +
+    "&tenant=%22x%22" +
+    "&android=true" +
+    "&config.startWithAudioMuted=true";
+
+  assert.deepEqual(redirectState(href), {
+    room: "room",
+    tenant: "team",
+    "config.startWithAudioMuted": true,
+  });
+});
+
+Deno.test("silent login: skip a page in a frame", () => {
+  assert.equal(run("https://meet.example.com/room", true), undefined);
 });
 
 Deno.test("silent login: skip a URL with a token", () => {

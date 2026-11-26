@@ -510,6 +510,9 @@ async function tokenize(req: Request): Promise<Response> {
 //
 //   <script src="/oidc/silent-login.js"></script>
 //
+// - Skip if the page is in a frame, e.g. the IFrame API or the Electron app.
+//   The redirect would drop the IFrame API id in the hash, and the OIDC
+//   provider may refuse to be shown in a frame.
 // - Skip if the URL has already a token, in the query or in the hash, or if the
 //   adapter has already handled it (adapter=true in the hash)
 // - Skip if there is no room in the path, e.g. / or /tenant/
@@ -520,6 +523,8 @@ async function tokenize(req: Request): Promise<Response> {
 function silentLogin(): Response {
   const body = `
     function oidcSilentLogin() {
+      if (window.self !== window.top) return;
+
       const url = new URL(window.location.href);
       if (url.searchParams.has("jwt")) return;
 
@@ -534,10 +539,12 @@ function silentLogin(): Response {
       const tenant = folders.filter(Boolean).join("/");
       const state = { room: room, tenant: tenant };
 
-      // keep the config overrides in the hash
+      // keep the config overrides in the hash, only the keys that the adapter
+      // passes back to Jitsi. Others could overwrite the room or the client.
       for (const param of params) {
         const [key, value = ""] = param.split("=");
         const name = decodeURIComponent(key);
+        if (!/^(config|interfaceConfig|iceServers)\\./.test(name)) continue;
 
         try {
           state[name] = JSON.parse(decodeURIComponent(value));
