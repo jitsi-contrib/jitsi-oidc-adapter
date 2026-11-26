@@ -24,11 +24,6 @@ const HOST = "meet.example.com";
 const IDP = "https://idp.example.com";
 const DISCOVERY_URL = `${OIDC_ISSUER_URL}/.well-known/openid-configuration`;
 const STATE = JSON.stringify({ room: "room", tenant: "team" });
-const SILENT_STATE = JSON.stringify({
-  room: "room",
-  tenant: "team",
-  silent: true,
-});
 const GUEST_URI = `https://${HOST}/team/room#adapter=true`;
 
 // -----------------------------------------------------------------------------
@@ -204,15 +199,6 @@ Deno.test("auth: prompt is none or consent", async () => {
   assert.equal(await prompt("login"), "consent");
 });
 
-Deno.test("auth: silent login adds silent to the state", async () => {
-  resetIdp();
-
-  const res = await get("/oidc/auth", { state: STATE, prompt: "none" });
-  const location = new URL(res.headers.get("location") ?? "");
-
-  assert.equal(location.searchParams.get("state"), SILENT_STATE);
-});
-
 Deno.test("auth: unauthorized without a state", async () => {
   resetIdp();
 
@@ -310,9 +296,25 @@ Deno.test("tokenize: app gets a page with the meeting link", async () => {
   assert.equal(res.headers.get("refresh"), refresh);
 });
 
-Deno.test("tokenize: login fails", async (t) => {
+Deno.test("tokenize: guest after a silent login error", async (t) => {
+  const errors = [
+    "login_required",
+    "interaction_required",
+    "consent_required",
+    "account_selection_required",
+  ];
+
+  for (const error of errors) {
+    await t.step(error, async () => {
+      resetIdp();
+      assertGuest(await get("/oidc/tokenize", { state: STATE, error }));
+    });
+  }
+});
+
+Deno.test("tokenize: failed page for other failures", async (t) => {
   const failures: [string, () => void, Record<string, string>][] = [
-    ["error from the provider", () => {}, { error: "login_required" }],
+    ["other error from the provider", () => {}, { error: "access_denied" }],
     ["no code", () => {}, {}],
     ["no access token", () => {
       idp.token = { error: "invalid_grant" };
@@ -326,24 +328,12 @@ Deno.test("tokenize: login fails", async (t) => {
   ];
 
   for (const [name, setup, params] of failures) {
-    await t.step(`${name}, silent login returns as a guest`, async () => {
+    await t.step(name, async () => {
       resetIdp();
       setup();
-      const state = SILENT_STATE;
-      assertGuest(await get("/oidc/tokenize", { state, ...params }));
+      const res = await get("/oidc/tokenize", { state: STATE, ...params });
+      await assertLoginFailed(res);
     });
-
-    await t.step(
-      `${name}, interactive login shows the failed page`,
-      async () => {
-        resetIdp();
-        setup();
-        const state = STATE;
-        await assertLoginFailed(
-          await get("/oidc/tokenize", { state, ...params }),
-        );
-      },
-    );
   }
 });
 

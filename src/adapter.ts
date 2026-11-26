@@ -35,7 +35,6 @@ interface StateType {
   electron?: boolean;
   ios?: boolean;
   room: string;
-  silent?: boolean;
   tenant?: string;
   [key: string]: boolean | string | undefined;
 }
@@ -164,8 +163,6 @@ async function getAuthUri(redirectUri: string, state: string, prompt: string) {
 // Redirect the user to the OIDC auth page to get the short-term auth code.
 // prompt=none asks for a silent login, without any interaction. The only other
 // prompt value is the default one, consent.
-// For a silent login, add silent=true to the state. The OIDC provider sends
-// the state back to tokenize, which needs it to handle a failure.
 // -----------------------------------------------------------------------------
 async function auth(req: Request): Promise<Response> {
   const host = req.headers.get("host");
@@ -178,11 +175,8 @@ async function auth(req: Request): Promise<Response> {
     if (!state) throw new Error("state not found");
 
     const prompt = silent ? "none" : "consent";
-    const authState = silent
-      ? JSON.stringify({ ...JSON.parse(state), silent: true })
-      : state;
     const redirectUri = `https://${host}/oidc/tokenize`;
-    const authPage = await getAuthUri(redirectUri, authState, prompt);
+    const authPage = await getAuthUri(redirectUri, state, prompt);
 
     return Response.redirect(authPage, STATUS_CODE.Found);
   } catch (e) {
@@ -462,7 +456,7 @@ function generateLoginFailedResponse(uri: string): Response {
 // If the login fails, the user goes back to the meeting without a token.
 // - Silent login: return as a guest at once. login_required is the normal
 //   answer if there is no session on the OIDC provider.
-// - Interactive login: show the login failed page with a link to the meeting.
+// - Anything else: show the login failed page with a link to the meeting.
 // This needs the meeting in the state. Without it, there is no meeting to
 // return to.
 // -----------------------------------------------------------------------------
@@ -512,14 +506,21 @@ async function tokenize(req: Request): Promise<Response> {
   const url = new URL(req.url);
   const searchParams = url.searchParams;
   const jsonState = searchParams.get("state");
-  let silent = false;
+  // The OIDC provider returns an error instead of a code if the login fails.
+  // These are the errors of a silent login (prompt=none) without a session.
+  const error = searchParams.get("error");
+  const silent = [
+    "login_required",
+    "interaction_required",
+    "consent_required",
+    "account_selection_required",
+  ].includes(error ?? "");
 
   try {
     if (!host) throw new Error("host not found");
     if (!jsonState) throw new Error("state not found");
 
     const state = JSON.parse(jsonState) as StateType;
-    silent = state.silent === true;
     const sub = getSub(host, state.tenant);
     const room = state.room;
     if (!room) throw new Error("room not found in state");
@@ -527,9 +528,6 @@ async function tokenize(req: Request): Promise<Response> {
     // Detect client type
     const client = detectClientType(state);
 
-    // The OIDC provider returns an error instead of a code if the login fails,
-    // e.g. login_required for a silent login without a session.
-    const error = searchParams.get("error");
     if (error) throw new Error(`login failed: ${error}`);
 
     const code = searchParams.get("code");
