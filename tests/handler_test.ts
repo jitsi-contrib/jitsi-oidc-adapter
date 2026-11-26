@@ -1,0 +1,342 @@
+// -----------------------------------------------------------------------------
+// Tests of the HTTP endpoints with a fake OIDC provider. No network is used.
+//
+// The config is read once per test run. The tests follow OIDC_CLIENT_SECRET
+// and AUTO_RETURN_TO_APP, so a second run covers the other branch:
+//
+//   OIDC_CLIENT_SECRET=s AUTO_RETURN_TO_APP=true deno test --allow-env tests/
+// -----------------------------------------------------------------------------
+import assert from "node:assert/strict";
+import { decodeBase64Url } from "jsr:@std/encoding@^1.0.10/base64url";
+import {
+  AUTO_RETURN_TO_APP,
+  JWT_APP_ID,
+  JWT_APP_SECRET,
+  JWT_EXP_SECOND,
+  OIDC_CLIENT_ID,
+  OIDC_CLIENT_SECRET,
+  OIDC_ISSUER_URL,
+  OIDC_SCOPES,
+} from "../src/config.ts";
+import { handler, setCryptoKey } from "../src/adapter.ts";
+
+const HOST = "meet.example.com";
+const IDP = "https://idp.example.com";
+const DISCOVERY_URL = `${OIDC_ISSUER_URL}/.well-known/openid-configuration`;
+const STATE = JSON.stringify({ room: "room", tenant: "team" });
+const GUEST_URI = `https://${HOST}/team/room#adapter=true`;
+
+// -----------------------------------------------------------------------------
+// Fake OIDC provider
+// -----------------------------------------------------------------------------
+interface Call {
+  url: string;
+  init?: RequestInit;
+}
+
+const idp = {
+  discoveryOk: true,
+  tokenTimeout: false,
+  token: { access_token: "access-token" } as Record<string, unknown>,
+  userInfo: { sub: "u1", name: "Jane" } as Record<string, unknown>,
+};
+let calls: Call[] = [];
+
+function resetIdp() {
+  idp.discoveryOk = true;
+  idp.tokenTimeout = false;
+  idp.token = { access_token: "access-token" };
+  idp.userInfo = { sub: "u1", name: "Jane" };
+  calls = [];
+}
+
+globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) => {
+  const url = String(input);
+  calls.push({ url, init });
+
+  if (url === DISCOVERY_URL) {
+    if (!idp.discoveryOk) {
+      return Promise.resolve(new Response(null, { status: 500 }));
+    }
+    return Promise.resolve(Response.json({
+      authorization_endpoint: `${IDP}/auth`,
+      token_endpoint: `${IDP}/token`,
+      userinfo_endpoint: `${IDP}/userinfo`,
+    }));
+  }
+  if (url === `${IDP}/token`) {
+    if (idp.tokenTimeout) {
+      return Promise.reject(new DOMException("timeout", "TimeoutError"));
+    }
+    return Promise.resolve(Response.json(idp.token));
+  }
+  if (url === `${IDP}/userinfo`) {
+    return Promise.resolve(Response.json(idp.userInfo));
+  }
+
+  return Promise.resolve(new Response(null, { status: 404 }));
+}) as typeof fetch;
+
+// The adapter logs the endpoints and each failure. Keep the test output clean.
+console.log = () => {};
+console.error = () => {};
+
+await setCryptoKey();
+
+// -----------------------------------------------------------------------------
+// Helpers
+// -----------------------------------------------------------------------------
+function get(path: string, params: Record<string, string> = {}) {
+  const url = new URL(`http://localhost${path}`);
+  for (const [key, value] of Object.entries(params)) {
+    url.searchParams.set(key, value);
+  }
+
+  return handler(new Request(url, { headers: { host: HOST } }));
+}
+
+function findCall(url: string): Call {
+  const call = calls.find((c) => c.url === url);
+  assert.ok(call, `no request to ${url}`);
+
+  return call;
+}
+
+// Split the jwt out of the meeting URI, check its signature and return its
+// payload.
+async function verifyJwt(uri: string): Promise<Record<string, unknown>> {
+  const match = uri.match(/&jwt=%22([^%]+)%22/);
+  assert.ok(match, `no jwt in ${uri}`);
+
+  const [header, payload, signature] = match[1].split(".");
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(JWT_APP_SECRET),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["verify"],
+  );
+  const valid = await crypto.subtle.verify(
+    "HMAC",
+    key,
+    decodeBase64Url(signature),
+    new TextEncoder().encode(`${header}.${payload}`),
+  );
+  assert.ok(valid, "invalid jwt signature");
+
+  return JSON.parse(new TextDecoder().decode(decodeBase64Url(payload)));
+}
+
+// -----------------------------------------------------------------------------
+// /oidc/auth
+// Keep the discovery failure first. The endpoints are cached once found.
+// -----------------------------------------------------------------------------
+Deno.test("auth: guest when the discovery fails", async () => {
+  resetIdp();
+  idp.discoveryOk = false;
+
+  const res = await get("/oidc/auth", { state: STATE });
+
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.get("location"), GUEST_URI);
+});
+
+Deno.test("auth: redirect to the OIDC auth page", async () => {
+  resetIdp();
+
+  const res = await get("/oidc/auth", { state: STATE });
+  const location = new URL(res.headers.get("location") ?? "");
+  const params = Object.fromEntries(location.searchParams);
+
+  assert.equal(res.status, 302);
+  assert.equal(`${location.origin}${location.pathname}`, `${IDP}/auth`);
+  assert.deepEqual(params, {
+    client_id: OIDC_CLIENT_ID,
+    response_type: "code",
+    scope: OIDC_SCOPES,
+    prompt: "consent",
+    redirect_uri: `https://${HOST}/oidc/tokenize`,
+    state: STATE,
+  });
+});
+
+Deno.test("auth: prompt is none or consent", async () => {
+  resetIdp();
+
+  const prompt = async (value: string) => {
+    const res = await get("/oidc/auth", { state: STATE, prompt: value });
+    return new URL(res.headers.get("location") ?? "").searchParams.get(
+      "prompt",
+    );
+  };
+
+  assert.equal(await prompt("none"), "none");
+  assert.equal(await prompt("login"), "consent");
+});
+
+Deno.test("auth: unauthorized without a state", async () => {
+  resetIdp();
+
+  const res = await get("/oidc/auth");
+
+  assert.equal(res.status, 401);
+});
+
+// -----------------------------------------------------------------------------
+// /oidc/tokenize
+// -----------------------------------------------------------------------------
+Deno.test("tokenize: browser gets the meeting with a token", async () => {
+  resetIdp();
+
+  const res = await get("/oidc/tokenize", { code: "c1", state: STATE });
+  const location = res.headers.get("location") ?? "";
+
+  assert.equal(res.status, 302);
+  assert.ok(location.startsWith(`https://${HOST}/team/room#adapter=true&jwt=`));
+
+  const payload = await verifyJwt(location);
+  assert.equal(payload.aud, JWT_APP_ID);
+  assert.equal(payload.iss, JWT_APP_ID);
+  assert.equal(payload.sub, "team");
+  assert.equal(payload.room, "room");
+  assert.equal(Number(payload.exp) - Number(payload.iat), JWT_EXP_SECOND);
+  assert.deepEqual(payload.context, {
+    user: {
+      id: "u1",
+      name: "Jane",
+      email: "",
+      lobby_bypass: true,
+      security_bypass: true,
+    },
+  });
+});
+
+Deno.test("tokenize: sub is the host without a tenant", async () => {
+  resetIdp();
+
+  const state = JSON.stringify({ room: "room" });
+  const res = await get("/oidc/tokenize", { code: "c1", state });
+  const payload = await verifyJwt(res.headers.get("location") ?? "");
+
+  assert.equal(payload.sub, HOST);
+});
+
+Deno.test("tokenize: requests sent to the OIDC provider", async () => {
+  resetIdp();
+
+  await get("/oidc/tokenize", { code: "c1", state: STATE });
+
+  const token = findCall(`${IDP}/token`);
+  const headers = new Headers(token.init?.headers);
+  const body = new URLSearchParams(String(token.init?.body));
+  assert.equal(token.init?.method, "POST");
+  assert.ok(token.init?.signal instanceof AbortSignal);
+  assert.equal(body.get("grant_type"), "authorization_code");
+  assert.equal(body.get("code"), "c1");
+  assert.equal(body.get("redirect_uri"), `https://${HOST}/oidc/tokenize`);
+  assert.equal(body.get("state"), STATE);
+
+  if (OIDC_CLIENT_SECRET) {
+    assert.equal(
+      headers.get("authorization"),
+      `Basic ${btoa(`${OIDC_CLIENT_ID}:${OIDC_CLIENT_SECRET}`)}`,
+    );
+    assert.equal(body.get("client_id"), null);
+  } else {
+    assert.equal(headers.get("authorization"), null);
+    assert.equal(body.get("client_id"), OIDC_CLIENT_ID);
+  }
+
+  const userInfo = findCall(`${IDP}/userinfo`);
+  const userInfoHeaders = new Headers(userInfo.init?.headers);
+  assert.ok(userInfo.init?.signal instanceof AbortSignal);
+  assert.equal(userInfoHeaders.get("authorization"), "Bearer access-token");
+});
+
+Deno.test("tokenize: app gets a page with the meeting link", async () => {
+  resetIdp();
+
+  const state = JSON.stringify({ room: "room", electron: true });
+  const res = await get("/oidc/tokenize", { code: "c1", state });
+  const body = await res.text();
+  const href = body.match(/<a href="([^"]*)">/)?.[1] ?? "";
+  const uri = href.replaceAll("&amp;", "&");
+
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("content-type"), "text/html");
+  assert.ok(uri.startsWith(`jitsi-meet://${HOST}/room#adapter=true&jwt=`));
+  await verifyJwt(uri);
+
+  const refresh = AUTO_RETURN_TO_APP ? `0; url=${uri}` : null;
+  assert.equal(res.headers.get("refresh"), refresh);
+});
+
+Deno.test("tokenize: guest when the login fails", async (t) => {
+  const guest = async (params: Record<string, string>) => {
+    const res = await get("/oidc/tokenize", { state: STATE, ...params });
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get("location"), GUEST_URI);
+  };
+
+  await t.step("error from the provider", async () => {
+    resetIdp();
+    await guest({ error: "login_required", code: "c1" });
+    assert.equal(calls.length, 0);
+  });
+
+  await t.step("no code", async () => {
+    resetIdp();
+    await guest({});
+  });
+
+  await t.step("no access token", async () => {
+    resetIdp();
+    idp.token = { error: "invalid_grant" };
+    await guest({ code: "c1" });
+  });
+
+  await t.step("no sub in the user info", async () => {
+    resetIdp();
+    idp.userInfo = { name: "Jane" };
+    await guest({ code: "c1" });
+  });
+
+  await t.step("timeout", async () => {
+    resetIdp();
+    idp.tokenTimeout = true;
+    await guest({ code: "c1" });
+  });
+});
+
+Deno.test("tokenize: unauthorized without a valid state", async () => {
+  resetIdp();
+
+  const status = async (params: Record<string, string>) =>
+    (await get("/oidc/tokenize", { code: "c1", ...params })).status;
+
+  assert.equal(await status({}), 401);
+  assert.equal(await status({ state: "not json" }), 401);
+  assert.equal(await status({ state: JSON.stringify({ tenant: "t" }) }), 401);
+});
+
+// -----------------------------------------------------------------------------
+// Routing
+// -----------------------------------------------------------------------------
+Deno.test("handler: health endpoints", async () => {
+  for (const path of ["/health", "/oidc/health"]) {
+    const res = await get(path);
+    assert.equal(res.status, 200);
+    assert.equal(await res.text(), "healthy");
+  }
+});
+
+Deno.test("handler: unknown path", async () => {
+  const res = await get("/oidc/unknown");
+  assert.equal(res.status, 404);
+});
+
+Deno.test("handler: only GET is allowed", async () => {
+  const req = new Request("http://localhost/health", { method: "POST" });
+  const res = await handler(req);
+  assert.equal(res.status, 405);
+});
