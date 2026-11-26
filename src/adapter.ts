@@ -631,4 +631,16 @@ async function main() {
 }
 
 // -----------------------------------------------------------------------------
-main();
+// Start the server only when run directly, not when imported by the tests.
+if (import.meta.main) main();
+
+export {
+  ClientType,
+  detectClientType,
+  escapeHtml,
+  generateHash,
+  getMeetingUri,
+  getSub,
+  handler,
+  setCryptoKey,
+};
