@@ -23,6 +23,8 @@ import type { UserInfo } from "./context.ts";
 // Globals
 // -----------------------------------------------------------------------------
 const DISCOVERY_URL = `${OIDC_ISSUER_URL}/.well-known/openid-configuration`;
+// Do not let a hanging OIDC provider hang the requests, in milliseconds.
+const FETCH_TIMEOUT = 10000;
 let AUTH_ENDPOINT = "";
 let TOKEN_ENDPOINT = "";
 let USERINFO_ENDPOINT = "";
@@ -116,7 +118,9 @@ async function setCryptoKey() {
 // -----------------------------------------------------------------------------
 async function getEndpoints() {
   try {
-    const res = await fetch(DISCOVERY_URL);
+    const res = await fetch(DISCOVERY_URL, {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT),
+    });
     if (!res.ok) throw new Error("Failed to get endpoints");
 
     const config = await res.json();
@@ -237,6 +241,7 @@ async function getAccessToken(
     headers: headers,
     method: "POST",
     body: data,
+    signal: AbortSignal.timeout(FETCH_TIMEOUT),
   });
   const json = await res.json();
   const accessToken = json.access_token;
@@ -261,6 +266,7 @@ async function getUserInfo(
       "Authorization": `Bearer ${accessToken}`,
     },
     method: "GET",
+    signal: AbortSignal.timeout(FETCH_TIMEOUT),
   });
   const userInfo = await res.json() as UserInfo;
 
