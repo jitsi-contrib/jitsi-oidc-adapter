@@ -61,7 +61,10 @@ The token in the hash needs:
 
 - Jitsi web: build 8000 or newer.
 - Mobile: SDK 10.0.0 or newer.
-- Electron: a release with hash token support. Not verified here.
+- Electron: a release with hash token support.
+
+Open: the first Electron release with hash token support is not known. Needs a
+check before it is documented.
 
 ## Jitsi token
 

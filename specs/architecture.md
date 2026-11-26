@@ -25,8 +25,8 @@ The adapter sits behind Jitsi's nginx, which proxies `/oidc/` to it.
 ## Interactive login
 
 1. Jitsi sends the user to `tokenAuthUrl`, which is `/oidc/auth?state={state}`.
-   Jitsi does it on its own when the meeting needs a login and there is no valid
-   token. It also does it when the user clicks login.
+   Jitsi does it on its own when the meeting needs a login and there is no token
+   or an expired one. It also does it when the user clicks login.
 2. `/oidc/auth` redirects to the OIDC auth page with `prompt=consent` and the
    state unchanged.
 3. The OIDC provider redirects to `/oidc/tokenize` with `code` and `state`.
@@ -45,7 +45,8 @@ Jitsi loads `/oidc/silent-login.js` as a plain script in the head of its page
 - Skips if there is no room in the path.
 - Copies only the override keys of the hash into the state. Why: other keys
   could overwrite the room, the tenant or the client flags.
-- Redirects to `/oidc/auth?prompt=none&state=...`.
+- Redirects with `location.replace` to `/oidc/auth?prompt=none&state=...`. Why:
+  with a normal redirect, Back would start the silent login again.
 
 The script is served with `Cache-Control: max-age=3600`, so a change reaches
 browsers within an hour.
@@ -88,12 +89,14 @@ would hang the start and every login.
 
 ## Configuration
 
-The settings and their defaults are in `src/config.ts`. Points that are not
-obvious:
+The settings and their defaults are in `src/config.ts`. The `Dockerfile` sets
+its own defaults as `ENV` and these win in the image, so a default changes in
+both places. Today they differ only in `HOSTNAME`: `127.0.0.1` and `0.0.0.0`.
+
+Points that are not obvious:
 
 - `JWT_ALG` and `JWT_HASH` must match, for example `HS256` and `SHA-256`. Only
   HMAC algorithms work.
-- `HOSTNAME` is `127.0.0.1`, but `0.0.0.0` in the Docker image.
 - The default `JWT_APP_SECRET` is not rejected at start. Recorded, not planned.
 
 ## Deployment
@@ -109,6 +112,8 @@ obvious:
 - The nginx location is `location ~ /oidc/`. Kept as it is: `^~ /oidc/` breaks a
   room named `oidc` (nginx answers `/oidc` with a 301 to `/oidc/`) and
   `~ ^/oidc/` only changes paths that Jitsi never uses.
+- The nginx snippet sets `Host $http_host`. Why: the redirect URI and the
+  meeting URI are built from it, port included. `$host` drops the port.
 
 ## Releases
 
