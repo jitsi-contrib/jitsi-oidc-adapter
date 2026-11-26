@@ -38,7 +38,7 @@ docker run -d \
 - `JWT_APP_ID` and `JWT_APP_SECRET` must be the same for both
   `jitsi-oidc-adapter` and Jitsi containers.
 
-- Set `ALLOW_UNSECURE_CERT` to `true` if the OIDC provider has not a trusted
+- Set `ALLOW_UNSECURE_CERT` to `true` if the OIDC provider has no trusted
   certificate. For the production environment, it should have a trusted
   certificate and this value should be `false` (_it is `false` by default_).
 
