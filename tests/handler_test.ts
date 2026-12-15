@@ -266,6 +266,21 @@ Deno.test("tokenize: sub is the host without a tenant", async () => {
   assert.equal(payload.sub, HOST);
 });
 
+Deno.test("tokenize: room claim from roomSafe", async () => {
+  resetIdp();
+
+  const state = JSON.stringify({
+    room: "Besprechung-\u00DCbung",
+    roomSafe: "besprechung-%c3%9cbung",
+  });
+  const res = await get("/oidc/tokenize", { code: "c1", state });
+  const location = res.headers.get("location") ?? "";
+  const payload = await verifyJwt(location);
+
+  assert.ok(location.startsWith(`https://${HOST}/Besprechung-%C3%9Cbung#`));
+  assert.equal(payload.room, "besprechung-%c3%9cbung");
+});
+
 Deno.test("tokenize: requests sent to the OIDC provider", async () => {
   resetIdp();
 

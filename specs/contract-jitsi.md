@@ -6,22 +6,18 @@ Jitsi puts the state, JSON encoded, into `tokenAuthUrl` in place of `{state}`.
 
 | Key                 | Meaning                      | Used          |
 | ------------------- | ---------------------------- | ------------- |
-| `room`              | Room name                    | Yes           |
+| `room`              | Room name, may be raw        | Meeting URI   |
 | `tenant`            | Path before the room, if any | Yes           |
 | `ios`, `android`    | Set by the mobile app        | Client type   |
 | `electron`          | Set by the Electron app      | Client type   |
 | `config.*`          | Config overrides             | Passed back   |
 | `interfaceConfig.*` | Interface config overrides   | Passed back   |
 | `iceServers.*`      | ICE server overrides         | Passed back   |
-| `roomSafe`          | Lowercase backend room name  | No, see below |
+| `roomSafe`          | Lowercase backend room name  | Room claim    |
 | `refreshToken`      | Jitsi refresh token, if any  | No            |
 
 The silent login script builds the same shape: `room`, `tenant` and the override
-keys of the hash. It never sets client flags.
-
-Open: the room claim uses `room`. Prosody compares the claim with the backend
-room name, which is the encoded form. A mobile app that sends a raw Unicode room
-may need `roomSafe`. Needs a test on a device before a change.
+keys of the hash. It never sets client flags or `roomSafe`.
 
 ## Meeting URI
 
@@ -75,11 +71,15 @@ Signed with `JWT_APP_SECRET`, HS256 by default.
 | `aud`     | `JWT_APP_ID`                                           |
 | `iss`     | `JWT_APP_ID`                                           |
 | `sub`     | Last folder of the tenant or the host without a tenant |
-| `room`    | `room` from the state                                  |
+| `room`    | `roomSafe` from the state, else `room`                 |
 | `iat`     | Now                                                    |
 | `exp`     | Now plus `JWT_EXP_SECOND`                              |
 | `context` | From `src/context.ts`                                  |
 
+- The room claim is `roomSafe`. Why: Prosody compares it with the backend room
+  name, which is encoded. `room` is raw for a non-ASCII name, so the token
+  would be rejected. The silent login state has no `roomSafe`, but its `room`
+  comes from the URL path, which is encoded.
 - No `nbf`. Why: it is optional for Prosody and the Jitsi client, and Prosody
   checks it without leeway. A small clock skew would reject fresh tokens.
 - `context.user` sets `lobby_bypass` and `security_bypass`. The jitsi-contrib

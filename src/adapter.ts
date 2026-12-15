@@ -43,6 +43,7 @@ interface StateType {
   electron?: boolean;
   ios?: boolean;
   room: string;
+  roomSafe?: string;
   tenant?: string;
   [key: string]: unknown;
 }
@@ -539,7 +540,11 @@ async function tokenize(req: Request): Promise<Response> {
 
     const accessToken = await getAccessToken(host, code, jsonState);
     const userInfo = await getUserInfo(accessToken);
-    const jwt = await generateJwt(sub, room, userInfo);
+    // Prosody compares the room claim with the backend room name, which is
+    // encoded. Jitsi sends it as roomSafe. The silent login state has no
+    // roomSafe, but its room comes from the URL path, which is encoded.
+    const roomClaim = state.roomSafe || room;
+    const jwt = await generateJwt(sub, roomClaim, userInfo);
     const hash = generateHash(state);
     // Use the full tenant path here, not the last folder used for sub.
     const uri = getMeetingUri(host, state.tenant, room, jwt, hash, client);
