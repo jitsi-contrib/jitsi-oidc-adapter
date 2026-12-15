@@ -37,7 +37,9 @@ jobs:
 
       - name: Get Version
         run: |
-          echo "BUILD_DATE=$(date +'%Y%m%d')" >> $GITHUB_ENV
+          VERSION=$(sed -n 's/^LABEL version="\(.*\)"$/\1/p' Dockerfile)
+          test -n "$VERSION"
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
 
       - name: Metadata
         uses: docker/metadata-action@030e881283bb7a6894de51c315a6bfe6a94e05cf #v6
@@ -46,7 +48,7 @@ jobs:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
             type=raw,value=latest
-            type=raw,value=v${{ env.BUILD_DATE }}
+            type=raw,value=${{ env.VERSION }}
 
       - name: Build and push
         uses: docker/build-push-action@bcafcacb16a39f128d818304e6c9c0c18556b85f #v7

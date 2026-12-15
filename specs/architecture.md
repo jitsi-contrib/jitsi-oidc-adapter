@@ -120,7 +120,7 @@ Points that are not obvious:
 ## Releases
 
 - The GitHub workflow is manual. It builds `linux/amd64` and `linux/arm64` and
-  pushes `latest` and `v<build date>` to GHCR.
+  pushes `latest` and the `LABEL version` of the `Dockerfile` to GHCR.
 - The base image `denoland/deno` is not pinned. Why: it has only exact tags, and
   a pin would stop security fixes until someone bumps it.
 - To update the dependencies, recreate `deno.lock` (see `docs/development.md`).
