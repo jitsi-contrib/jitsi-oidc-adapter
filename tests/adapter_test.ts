@@ -183,6 +183,25 @@ Deno.test("getBackendSafeRoomName: normalizes the characters", () => {
   assert.equal(getBackendSafeRoomName("\uFB01le"), "file");
 });
 
+// The expected values come from Jitsi's own getBackendSafeRoomName, run on
+// the same URL paths.
+Deno.test("getBackendSafeRoomName: same as Jitsi for the edge cases", () => {
+  const cases: [string, string][] = [
+    // Lowercasing the Turkish capital I adds a combining dot.
+    ["%C4%B0stanbul", "i%cc%87stanbul"],
+    ["\u0130stanbul", "i%cc%87stanbul"],
+    // An encoded slash or question mark stays encoded.
+    ["a%2Fb", "a%2fb"],
+    ["a%3Fb", "a%3fb"],
+    // Decoded only once.
+    ["a%2541", "a%2541"],
+  ];
+
+  for (const [room, safe] of cases) {
+    assert.equal(getBackendSafeRoomName(room), safe, room);
+  }
+});
+
 // -----------------------------------------------------------------------------
 // getSub
 // -----------------------------------------------------------------------------
