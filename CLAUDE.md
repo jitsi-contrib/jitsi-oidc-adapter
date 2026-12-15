@@ -18,7 +18,13 @@ provider or an admin sees needs a clear reason and a note in the specs.
 
 ## Verification commands
 
-Run them after every change.
+Run all of them after every change, whatever it touches: code, tests, specs,
+docs, CI or the Dockerfile. Report the results with the commit message. Use no
+other formatter.
+
+All of them must pass. If one fails or cannot run, stop: the change is not done
+and gets no commit message until it is fixed. Never skip a check or replace it
+with a weaker one.
 
 - Format, code and Markdown: `deno fmt --check`
 - Lint: `deno lint`
