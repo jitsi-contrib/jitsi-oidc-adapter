@@ -59,6 +59,15 @@ Deno.test("silent login: redirect with the room and tenant", () => {
   });
 });
 
+Deno.test("silent login: room and tenant as in the encoded path", () => {
+  const href = "https://meet.example.com/Team/Besprechung-\u00DCbung";
+
+  assert.deepEqual(redirectState(href), {
+    room: "Besprechung-%C3%9Cbung",
+    tenant: "Team",
+  });
+});
+
 Deno.test("silent login: keep the hash values in the state", () => {
   const href = "https://meet.example.com/room" +
     "#config.startWithAudioMuted=true" +

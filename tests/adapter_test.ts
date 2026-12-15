@@ -198,8 +198,10 @@ Deno.test("getSub: last folder of the tenant", () => {
   assert.equal(getSub(HOST, "org/team//"), "team");
 });
 
-Deno.test("getSub: backend name of the tenant", () => {
+Deno.test("getSub: tenant as Jitsi names it", () => {
   assert.equal(getSub(HOST, "Team"), "team");
-  assert.equal(getSub(HOST, "\u00DCbung"), "%c3%bcbung");
-  assert.equal(getSub(HOST, "%C3%9Cbung"), "%c3%bcbung");
+  assert.equal(getSub(HOST, "\u00DCbung"), "\u00FCbung");
+  assert.equal(getSub(HOST, "%C3%9Cbung"), "\u00FCbung");
+  assert.equal(getSub(HOST, "Org.Unit"), "org_unit");
+  assert.equal(getSub(HOST, "100%"), "100%");
 });

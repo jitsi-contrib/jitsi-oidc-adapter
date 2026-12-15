@@ -284,13 +284,20 @@ Deno.test("tokenize: room claim from roomSafe", async () => {
 Deno.test("tokenize: room claim without roomSafe", async () => {
   resetIdp();
 
-  const state = JSON.stringify({ room: "Besprechung-%C3%9Cbung" });
+  // The state the silent login script sends for /Team/Besprechung-%C3%9Cbung.
+  const state = JSON.stringify({
+    room: "Besprechung-%C3%9Cbung",
+    tenant: "Team",
+  });
   const res = await get("/oidc/tokenize", { code: "c1", state });
   const location = res.headers.get("location") ?? "";
   const payload = await verifyJwt(location);
 
-  assert.ok(location.startsWith(`https://${HOST}/Besprechung-%C3%9Cbung#`));
+  assert.ok(
+    location.startsWith(`https://${HOST}/Team/Besprechung-%C3%9Cbung#`),
+  );
   assert.equal(payload.room, "besprechung-%c3%bcbung");
+  assert.equal(payload.sub, "team");
 });
 
 Deno.test("tokenize: requests sent to the OIDC provider", async () => {

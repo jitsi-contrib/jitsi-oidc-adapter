@@ -6,7 +6,7 @@ Jitsi puts the state, JSON encoded, into `tokenAuthUrl` in place of `{state}`.
 
 | Key                 | Meaning                      | Used        |
 | ------------------- | ---------------------------- | ----------- |
-| `room`              | Room name, may be raw        | Meeting URI |
+| `room`              | Room name, may be raw        | URI, claim  |
 | `tenant`            | Path before the room, if any | Yes         |
 | `ios`, `android`    | Set by the mobile app        | Client type |
 | `electron`          | Set by the Electron app      | Client type |
@@ -66,15 +66,15 @@ check before it is documented.
 
 Signed with `JWT_APP_SECRET`, HS256 by default.
 
-| Claim     | Value                                                    |
-| --------- | -------------------------------------------------------- |
-| `aud`     | `JWT_APP_ID`                                             |
-| `iss`     | `JWT_APP_ID`                                             |
-| `sub`     | Backend name of the last folder of the tenant, else host |
-| `room`    | `roomSafe` from the state, else computed from `room`     |
-| `iat`     | Now                                                      |
-| `exp`     | Now plus `JWT_EXP_SECOND`                                |
-| `context` | From `src/context.ts`                                    |
+| Claim     | Value                                                  |
+| --------- | ------------------------------------------------------ |
+| `aud`     | `JWT_APP_ID`                                           |
+| `iss`     | `JWT_APP_ID`                                           |
+| `sub`     | Last folder of the tenant as Jitsi names it, else host |
+| `room`    | `roomSafe` from the state, else computed from `room`   |
+| `iat`     | Now                                                    |
+| `exp`     | Now plus `JWT_EXP_SECOND`                              |
+| `context` | From `src/context.ts`                                  |
 
 - The room claim is `roomSafe`. Why: Prosody compares it with the backend room
   name, and `mod_muc_allowners` does so without lowercasing. Jitsi builds that
@@ -83,8 +83,10 @@ Signed with `JWT_APP_SECRET`, HS256 by default.
   only the ASCII letters of the claim, so the raw `room` fails for a non-ASCII
   name and for these characters.
 - Without `roomSafe` (the silent login state), the adapter computes the name
-  from `room` the same way. `sub` uses the same form, because Prosody compares
-  it with the backend name of the tenant.
+  from `room` the same way.
+- `sub` is the tenant as Jitsi names it: decoded, dots replaced by underscores,
+  lowercased, not encoded. Why: Prosody compares it with that name when domain
+  verification is on, and `mod_muc_allowners` compares it without lowercasing.
 - No `nbf`. Why: it is optional for Prosody and the Jitsi client, and Prosody
   checks it without leeway. A small clock skew would reject fresh tokens.
 - `context.user` sets `lobby_bypass` and `security_bypass`. The jitsi-contrib

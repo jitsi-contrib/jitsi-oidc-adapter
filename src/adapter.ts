@@ -210,8 +210,8 @@ async function auth(req: Request): Promise<Response> {
 // - stateTenant (as input) doesn't contain the room name. So, get the last
 //   folder.
 // - stateTenant doesn't exist all the times. So, it may be undefined.
-// - Prosody compares sub with the backend name of the tenant, so use the same
-//   form as the room claim.
+// - Prosody compares sub with the tenant as Jitsi names it: decoded, dots
+//   replaced by underscores and lowercased. Use the same form.
 // -----------------------------------------------------------------------------
 function getSub(host: string, stateTenant: string | undefined): string {
   if (!stateTenant) return host;
@@ -220,9 +220,14 @@ function getSub(host: string, stateTenant: string | undefined): string {
   const tenantPath = stateTenant.replace(/\/+$/g, "");
 
   // get the latest folder from the path
-  const tenant = getBackendSafeRoomName(tenantPath.split("/").at(-1) ?? "");
+  let tenant = tenantPath.split("/").at(-1) ?? "";
+  try {
+    tenant = decodeURIComponent(tenant);
+  } catch {
+    // Not encoded, keep it as it is.
+  }
 
-  return tenant || host;
+  return tenant.replaceAll(".", "_").toLowerCase() || host;
 }
 
 // -----------------------------------------------------------------------------
