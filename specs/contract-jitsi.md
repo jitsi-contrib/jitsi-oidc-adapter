@@ -59,8 +59,8 @@ the adapter.
 
 The token in the hash needs:
 
-- Jitsi web: build 8000 or newer.
-- Mobile: SDK 10.0.0 or newer.
+- Jitsi web: `stable-9584` or newer (web build 8000).
+- Mobile: app `24.3.0` or newer (SDK 10.0.0).
 - Electron: a release with hash token support.
 
 Open: the first Electron release with hash token support is not known. Needs a
