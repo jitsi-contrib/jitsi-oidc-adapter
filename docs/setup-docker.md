@@ -63,9 +63,8 @@ docker run -d \
   - Observe if the browser tab fails to close or displays an error after
     returning to the app.
 
-See
-[Adapter settings](setup-standalone.md#323-adapter-settings)
-for all settings.
+See [Adapter settings](setup-standalone.md#323-adapter-settings) for all
+settings.
 
 ## 2. Jitsi
 

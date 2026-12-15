@@ -1,6 +1,15 @@
 # Development Notes
 
-## Running the tests
+## Running the checks
+
+Check the format, the lint rules and the types. The format check covers the
+Markdown files too:
+
+```bash
+deno fmt --check
+deno lint
+deno check src/adapter.ts tests/*.ts
+```
 
 The tests read the config once per run. The second run covers the client secret
 and the auto return to the app:

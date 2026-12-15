@@ -20,8 +20,8 @@ provider or an admin sees needs a clear reason and a note in the specs.
 
 Run them after every change.
 
-- Format: `deno fmt --check src/ tests/`
-- Lint: `deno lint src/ tests/`
+- Format, code and Markdown: `deno fmt --check`
+- Lint: `deno lint`
 - Type check: `deno check src/adapter.ts tests/*.ts`
 - Tests, both runs:
   - `deno test --allow-env tests/`
