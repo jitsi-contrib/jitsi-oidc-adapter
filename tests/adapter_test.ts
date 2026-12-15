@@ -4,6 +4,7 @@ import {
   detectClientType,
   escapeHtml,
   generateHash,
+  getBackendSafeRoomName,
   getMeetingUri,
   getSub,
 } from "../src/adapter.ts";
@@ -150,6 +151,30 @@ Deno.test("getMeetingUri: encodes a non-ASCII room", () => {
     ),
     "org.jitsi.meet://meet.example.com/tak%C4%B1m/%C5%9Fehir#adapter=true",
   );
+});
+
+// -----------------------------------------------------------------------------
+// getBackendSafeRoomName
+// -----------------------------------------------------------------------------
+Deno.test("getBackendSafeRoomName: same result for raw and encoded", () => {
+  const safe = "besprechung-%c3%bcbung";
+  assert.equal(getBackendSafeRoomName("Besprechung-\u00DCbung"), safe);
+  assert.equal(getBackendSafeRoomName("Besprechung-%C3%9Cbung"), safe);
+  assert.equal(getBackendSafeRoomName("besprechung-%c3%bcbung"), safe);
+});
+
+Deno.test("getBackendSafeRoomName: ASCII room", () => {
+  assert.equal(getBackendSafeRoomName("MyRoom"), "myroom");
+  assert.equal(getBackendSafeRoomName("my%20room"), "my%20room");
+});
+
+Deno.test("getBackendSafeRoomName: keeps a room that is not encoded", () => {
+  assert.equal(getBackendSafeRoomName("100%"), "100%25");
+});
+
+Deno.test("getBackendSafeRoomName: normalizes the characters", () => {
+  // The ligature fi becomes f and i.
+  assert.equal(getBackendSafeRoomName("\uFB01le"), "file");
 });
 
 // -----------------------------------------------------------------------------

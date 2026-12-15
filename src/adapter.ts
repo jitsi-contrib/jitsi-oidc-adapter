@@ -379,6 +379,22 @@ function getMeetingUri(
 }
 
 // -----------------------------------------------------------------------------
+// The backend room name, the way Jitsi computes roomSafe: decoded, normalized,
+// lowercased, then encoded and lowercased again.
+// -----------------------------------------------------------------------------
+function getBackendSafeRoomName(room: string): string {
+  let name = room;
+  try {
+    name = decodeURIComponent(room);
+  } catch {
+    // Not encoded, keep it as it is.
+  }
+
+  return encodeURIComponent(name.normalize("NFKC").toLowerCase())
+    .toLowerCase();
+}
+
+// -----------------------------------------------------------------------------
 // Escape a value for HTML. The meeting URI contains the room and the tenant
 // from the state, which anyone can set.
 // -----------------------------------------------------------------------------
@@ -540,10 +556,9 @@ async function tokenize(req: Request): Promise<Response> {
 
     const accessToken = await getAccessToken(host, code, jsonState);
     const userInfo = await getUserInfo(accessToken);
-    // Prosody compares the room claim with the backend room name, which is
-    // encoded. Jitsi sends it as roomSafe. The silent login state has no
-    // roomSafe, but its room comes from the URL path, which is encoded.
-    const roomClaim = state.roomSafe || room;
+    // Prosody compares the room claim with the backend room name. Jitsi sends
+    // it as roomSafe. The silent login state has none, so compute it.
+    const roomClaim = state.roomSafe || getBackendSafeRoomName(room);
     const jwt = await generateJwt(sub, roomClaim, userInfo);
     const hash = generateHash(state);
     // Use the full tenant path here, not the last folder used for sub.
@@ -697,6 +712,7 @@ export {
   detectClientType,
   escapeHtml,
   generateHash,
+  getBackendSafeRoomName,
   getMeetingUri,
   getSub,
   handler,

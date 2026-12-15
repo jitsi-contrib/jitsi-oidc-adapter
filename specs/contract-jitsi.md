@@ -71,15 +71,17 @@ Signed with `JWT_APP_SECRET`, HS256 by default.
 | `aud`     | `JWT_APP_ID`                                           |
 | `iss`     | `JWT_APP_ID`                                           |
 | `sub`     | Last folder of the tenant or the host without a tenant |
-| `room`    | `roomSafe` from the state, else `room`                 |
+| `room`    | `roomSafe` from the state, else computed from `room`   |
 | `iat`     | Now                                                    |
 | `exp`     | Now plus `JWT_EXP_SECOND`                              |
 | `context` | From `src/context.ts`                                  |
 
 - The room claim is `roomSafe`. Why: Prosody compares it with the backend room
-  name, which is encoded. `room` is raw for a non-ASCII name, so the token
-  would be rejected. The silent login state has no `roomSafe`, but its `room`
-  comes from the URL path, which is encoded.
+  name. Jitsi builds that name from the decoded room: NFKC, lowercase, URI
+  encoded, lowercase again. Prosody lowercases only the ASCII letters of the
+  claim, so `room` fails for a non-ASCII name, raw or encoded.
+- Without `roomSafe` (the silent login state), the adapter computes it from
+  `room` the same way.
 - No `nbf`. Why: it is optional for Prosody and the Jitsi client, and Prosody
   checks it without leeway. A small clock skew would reject fresh tokens.
 - `context.user` sets `lobby_bypass` and `security_bypass`. The jitsi-contrib
