@@ -210,6 +210,8 @@ async function auth(req: Request): Promise<Response> {
 // - stateTenant (as input) doesn't contain the room name. So, get the last
 //   folder.
 // - stateTenant doesn't exist all the times. So, it may be undefined.
+// - Prosody compares sub with the backend name of the tenant, so use the same
+//   form as the room claim.
 // -----------------------------------------------------------------------------
 function getSub(host: string, stateTenant: string | undefined): string {
   if (!stateTenant) return host;
@@ -218,7 +220,7 @@ function getSub(host: string, stateTenant: string | undefined): string {
   const tenantPath = stateTenant.replace(/\/+$/g, "");
 
   // get the latest folder from the path
-  const tenant = tenantPath.split("/").at(-1);
+  const tenant = getBackendSafeRoomName(tenantPath.split("/").at(-1) ?? "");
 
   return tenant || host;
 }
@@ -379,13 +381,14 @@ function getMeetingUri(
 }
 
 // -----------------------------------------------------------------------------
-// The backend room name, the way Jitsi computes roomSafe: decoded, normalized,
-// lowercased, then encoded and lowercased again.
+// The backend room name, the way Jitsi computes roomSafe from the URL path: the
+// characters that Jitsi does not allow are removed, then the name is decoded,
+// normalized, lowercased, encoded and lowercased again.
 // -----------------------------------------------------------------------------
 function getBackendSafeRoomName(room: string): string {
-  let name = room;
+  let name = room.replace(/[:?#[\]@!$&'()*+,;=></"]/g, "");
   try {
-    name = decodeURIComponent(room);
+    name = decodeURIComponent(name);
   } catch {
     // Not encoded, keep it as it is.
   }

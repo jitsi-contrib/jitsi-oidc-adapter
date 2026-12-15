@@ -17,7 +17,7 @@
 - **room**: the meeting name, the last part of the meeting path.
 - **silent login**: a login with `prompt=none`, started by the script.
 - **state**: the JSON object Jitsi sends through the OIDC flow and gets back.
-- **sub**: in the Jitsi token, the last folder of the tenant or the host. Not
-  the user info `sub`, which becomes `context.user.id`.
+- **sub**: in the Jitsi token, the backend name of the last folder of the tenant
+  or the host. Not the user info `sub`, which becomes `context.user.id`.
 - **tenant**: the path before the room, e.g. `team` in `/team/room`.
 - **tokenAuthUrl**: Jitsi setting that points to `/oidc/auth`.

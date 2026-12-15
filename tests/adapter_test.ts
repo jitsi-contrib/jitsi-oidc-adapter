@@ -168,6 +168,12 @@ Deno.test("getBackendSafeRoomName: ASCII room", () => {
   assert.equal(getBackendSafeRoomName("my%20room"), "my%20room");
 });
 
+Deno.test("getBackendSafeRoomName: removes the characters not allowed", () => {
+  assert.equal(getBackendSafeRoomName("Emrah's(room)!"), "emrahsroom");
+  // Jitsi removes them before decoding, so encoded ones stay.
+  assert.equal(getBackendSafeRoomName("a%27b%28c"), "a'b(c");
+});
+
 Deno.test("getBackendSafeRoomName: keeps a room that is not encoded", () => {
   assert.equal(getBackendSafeRoomName("100%"), "100%25");
 });
@@ -190,4 +196,10 @@ Deno.test("getSub: last folder of the tenant", () => {
   assert.equal(getSub(HOST, "team"), "team");
   assert.equal(getSub(HOST, "org/team"), "team");
   assert.equal(getSub(HOST, "org/team//"), "team");
+});
+
+Deno.test("getSub: backend name of the tenant", () => {
+  assert.equal(getSub(HOST, "Team"), "team");
+  assert.equal(getSub(HOST, "\u00DCbung"), "%c3%bcbung");
+  assert.equal(getSub(HOST, "%C3%9Cbung"), "%c3%bcbung");
 });
