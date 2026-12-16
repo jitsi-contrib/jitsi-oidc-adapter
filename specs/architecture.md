@@ -57,6 +57,7 @@ browsers within an hour.
 | --------------------------------------------- | ---------------------- |
 | Silent login fails (`prompt=none`), see below | Guest: meeting URI     |
 | Any other failure with a usable state         | Login failed page, 401 |
+| The same with `GUEST_ON_LOGIN_FAILURE=true`   | Guest: meeting URI     |
 | No host, no state, invalid state or no room   | 401, empty             |
 
 - A silent login counts as failed when the OIDC provider answers with one of the
@@ -67,6 +68,10 @@ browsers within an hour.
   by itself. Why: if the meeting does not allow guests, Jitsi sends the user to
   the login again at once. An automatic redirect would loop as long as the
   failure lasts, for example with a wrong client secret.
+- `GUEST_ON_LOGIN_FAILURE=true` returns as a guest instead, for setups that
+  allow guests. Why: a user the OIDC provider denies, e.g. without the needed
+  role, should join as a guest. Default `false`. Why: in a setup without guests,
+  it loops. The adapter cannot tell if guests are allowed.
 - Trade-off: a silent login with an OIDC session whose token step fails also
   gets the page, not the guest return. It only happens in a broken setup or
   during an OIDC provider outage.

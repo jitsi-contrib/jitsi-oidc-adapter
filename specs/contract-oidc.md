@@ -40,7 +40,8 @@ guest:
 - `consent_required`
 - `account_selection_required`
 
-Every other error is a failed login. See `architecture.md`.
+Every other error, e.g. `access_denied`, is a failed login. See
+`architecture.md`.
 
 ## Token request
 

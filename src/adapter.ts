@@ -4,6 +4,7 @@ import { create, getNumericDate } from "jsr:@emrahcom/jwt@^0.4.8";
 import type { Algorithm } from "jsr:@emrahcom/jwt@^0.4.8/algorithm";
 import {
   AUTO_RETURN_TO_APP,
+  GUEST_ON_LOGIN_FAILURE,
   HOSTNAME,
   JWT_ALG,
   JWT_APP_ID,
@@ -495,6 +496,7 @@ function generateLoginFailedResponse(uri: string): Response {
 // - Silent login: return as a guest at once. login_required is the normal
 //   answer if there is no session on the OIDC provider.
 // - Anything else: show the login failed page with a link to the meeting.
+//   With GUEST_ON_LOGIN_FAILURE, return as a guest at once too.
 // This needs the meeting in the state. Without it, there is no meeting to
 // return to.
 // -----------------------------------------------------------------------------
@@ -521,7 +523,9 @@ function loginFailed(
       client,
     );
 
-    if (!silent) return generateLoginFailedResponse(uri);
+    if (!silent && !GUEST_ON_LOGIN_FAILURE) {
+      return generateLoginFailedResponse(uri);
+    }
 
     return generateTokenizeResponse(uri, client);
   } catch (e) {
@@ -690,6 +694,7 @@ async function main() {
   console.log(`HOSTNAME: ${HOSTNAME}`);
   console.log(`PORT: ${PORT}`);
   console.log(`AUTO_RETURN_TO_APP: ${AUTO_RETURN_TO_APP}`);
+  console.log(`GUEST_ON_LOGIN_FAILURE: ${GUEST_ON_LOGIN_FAILURE}`);
 
   const controller = new AbortController();
   const shutdown = () => controller.abort();

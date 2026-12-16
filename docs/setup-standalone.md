@@ -186,6 +186,15 @@ You may also use environment variables instead of updating this config file.
   - Observe if the browser tab fails to close or displays an error after
     returning to the app.
 
+- `GUEST_ON_LOGIN_FAILURE`
+
+  Set to `true` to send users back to the meeting as guests if the login fails.
+  If `false`, users see a page with a link back to the meeting.\
+  Default: `false`
+
+  **Important:** Set it to `true` only if the meeting allows guests. Otherwise
+  Jitsi starts the login again at once, and the login loops without end.
+
 #### 3.2.4 Production notes
 
 [/home/adapter/app/adapter.sh](../templates/home/adapter/app/adapter.sh) comes

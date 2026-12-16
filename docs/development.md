@@ -11,12 +11,13 @@ deno lint
 deno check src/adapter.ts tests/*.ts
 ```
 
-The tests read the config once per run. The second run covers the client secret
-and the auto return to the app:
+The tests read the config once per run. The second run covers the client secret,
+the auto return to the app and the guest return after a failed login:
 
 ```bash
 deno test --allow-env tests/
-OIDC_CLIENT_SECRET=s AUTO_RETURN_TO_APP=true deno test --allow-env tests/
+OIDC_CLIENT_SECRET=s AUTO_RETURN_TO_APP=true GUEST_ON_LOGIN_FAILURE=true \
+  deno test --allow-env tests/
 ```
 
 ## Updating the dependencies

@@ -30,8 +30,12 @@ with a weaker one.
 - Lint: `deno lint`
 - Type check: `deno check src/adapter.ts tests/*.ts`
 - Tests, both runs:
-  - `deno test --allow-env tests/`
-  - `OIDC_CLIENT_SECRET=s AUTO_RETURN_TO_APP=true deno test --allow-env tests/`
+
+  ```bash
+  deno test --allow-env tests/
+  OIDC_CLIENT_SECRET=s AUTO_RETURN_TO_APP=true GUEST_ON_LOGIN_FAILURE=true \
+    deno test --allow-env tests/
+  ```
 
 The config is read once per test run, so the second run covers the other
 branches. There is no CI for the tests, by choice.

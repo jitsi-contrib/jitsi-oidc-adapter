@@ -18,3 +18,5 @@ export const HOSTNAME = Deno.env.get("HOSTNAME") || "127.0.0.1";
 export const PORT = Number(Deno.env.get("PORT") || 9000);
 export const AUTO_RETURN_TO_APP =
   Deno.env.get("AUTO_RETURN_TO_APP")?.toLowerCase() === "true";
+export const GUEST_ON_LOGIN_FAILURE =
+  Deno.env.get("GUEST_ON_LOGIN_FAILURE")?.toLowerCase() === "true";

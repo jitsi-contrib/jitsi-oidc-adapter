@@ -32,3 +32,4 @@ database in Jitsi. Jitsi only sees a signed token.
 - Guests: if the meeting allows guests, a user without a login joins as a guest.
 - Optional silent login, see `architecture.md`.
 - Optional automatic return to the app after the login (`AUTO_RETURN_TO_APP`).
+- Optional guest return after a failed login (`GUEST_ON_LOGIN_FAILURE`).

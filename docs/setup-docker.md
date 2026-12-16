@@ -63,6 +63,13 @@ docker run -d \
   - Observe if the browser tab fails to close or displays an error after
     returning to the app.
 
+- Set `GUEST_ON_LOGIN_FAILURE` to `true` to send users back to the meeting as
+  guests if the login fails. If `false`, users see a page with a link back to
+  the meeting (_it is `false` by default_).
+
+  **Important:** Set it to `true` only if the meeting allows guests. Otherwise
+  Jitsi starts the login again at once, and the login loops without end.
+
 See [Adapter settings](setup-standalone.md#323-adapter-settings) for all
 settings.
 

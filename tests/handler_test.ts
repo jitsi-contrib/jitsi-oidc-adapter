@@ -1,15 +1,18 @@
 // -----------------------------------------------------------------------------
 // Tests of the HTTP endpoints with a fake OIDC provider. No network is used.
 //
-// The config is read once per test run. The tests follow OIDC_CLIENT_SECRET
-// and AUTO_RETURN_TO_APP, so a second run covers the other branch:
+// The config is read once per test run. The tests follow OIDC_CLIENT_SECRET,
+// AUTO_RETURN_TO_APP and GUEST_ON_LOGIN_FAILURE, so a second run covers the
+// other branch:
 //
-//   OIDC_CLIENT_SECRET=s AUTO_RETURN_TO_APP=true deno test --allow-env tests/
+//   OIDC_CLIENT_SECRET=s AUTO_RETURN_TO_APP=true GUEST_ON_LOGIN_FAILURE=true \
+//     deno test --allow-env tests/
 // -----------------------------------------------------------------------------
 import assert from "node:assert/strict";
 import { decodeBase64Url } from "jsr:@std/encoding@^1.0.10/base64url";
 import {
   AUTO_RETURN_TO_APP,
+  GUEST_ON_LOGIN_FAILURE,
   JWT_ALG,
   JWT_APP_ID,
   JWT_APP_SECRET,
@@ -146,8 +149,10 @@ function assertGuest(res: Response) {
 }
 
 // A failed interactive login shows a page with a link to the meeting, without
-// any automatic redirect.
+// any automatic redirect. With GUEST_ON_LOGIN_FAILURE, it returns as a guest.
 async function assertLoginFailed(res: Response) {
+  if (GUEST_ON_LOGIN_FAILURE) return assertGuest(res);
+
   const body = await res.text();
   const href = body.match(/<a href="([^"]*)">/)?.[1];
 
