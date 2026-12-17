@@ -18,6 +18,9 @@ to provide more general OIDC support.
   consumer.
 - Better integration with Jitsi's built-in features for authentication flow.
 - Allows guest users and `wait for host` screen if needed.
+- Uses the user's picture from the OIDC provider as the avatar in Jitsi. The
+  provider must send it as `picture`. Keycloak sends it only if you add a mapper
+  for it. All participants must be able to open the picture URL.
 - Shows a page with a link back to the meeting if the login fails. Optionally,
   it sends the user back to the meeting as a guest instead.
 - Optional silent login. It logs the user in without any interaction if there is

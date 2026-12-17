@@ -18,7 +18,7 @@ export function createContext(userInfo: UserInfo) {
       id: userInfo.sub,
       name: userInfo.name?.trim() || userInfo.preferred_username?.trim() || "",
       email: userInfo.email?.trim() || "",
-      avatar: userInfo.picture || "",
+      avatar: userInfo.picture?.trim() || "",
       lobby_bypass: true,
       security_bypass: true,
     },

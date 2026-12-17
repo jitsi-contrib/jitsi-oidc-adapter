@@ -255,6 +255,7 @@ Deno.test("tokenize: browser gets the meeting with a token", async () => {
       id: "u1",
       name: "Jane",
       email: "",
+      avatar: "",
       lobby_bypass: true,
       security_bypass: true,
     },

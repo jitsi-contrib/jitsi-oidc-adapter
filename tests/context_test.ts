@@ -7,6 +7,7 @@ Deno.test("createContext: user from the user info", () => {
     name: " Jane Doe ",
     preferred_username: "jane",
     email: " jane@example.com ",
+    picture: " https://example.com/jane.png ",
   });
 
   assert.deepEqual(context, {
@@ -14,6 +15,7 @@ Deno.test("createContext: user from the user info", () => {
       id: "u1",
       name: "Jane Doe",
       email: "jane@example.com",
+      avatar: "https://example.com/jane.png",
       lobby_bypass: true,
       security_bypass: true,
     },
@@ -35,4 +37,5 @@ Deno.test("createContext: empty values when the user info has only sub", () => {
 
   assert.equal(context.user.name, "");
   assert.equal(context.user.email, "");
+  assert.equal(context.user.avatar, "");
 });

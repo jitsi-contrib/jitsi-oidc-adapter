@@ -91,6 +91,8 @@ Signed with `JWT_APP_SECRET`, HS256 by default.
   checks it without leeway. A small clock skew would reject fresh tokens.
 - `context.user` sets `lobby_bypass` and `security_bypass`. The jitsi-contrib
   `token_lobby_bypass` and `token_security_ondemand` plugins read them.
+- `context.user.avatar` is `picture` from the user info, else empty. Jitsi
+  ignores an empty avatar. The image URL must be reachable by every participant.
 
 ## What Jitsi does with the answer
 

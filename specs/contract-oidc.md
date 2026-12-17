@@ -60,5 +60,5 @@ POST to `token_endpoint`, form encoded: `grant_type=authorization_code`, `code`,
 GET to `userinfo_endpoint` with `Authorization: Bearer <access token>`.
 
 - `sub` is required.
-- `name`, `preferred_username` and `email` are used if present, see
+- `name`, `preferred_username`, `email` and `picture` are used if present, see
   `src/context.ts`.
