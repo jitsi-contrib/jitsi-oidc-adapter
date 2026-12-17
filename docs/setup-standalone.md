@@ -24,7 +24,7 @@
 
 The setup guide to install `Jitsi OIDC Adapter` on a standalone Jitsi server.
 
-Tested on `Debian 12 Bookworm`. Use `root` account while running the commands.
+Tested on `Debian 13 Trixie`. Use `root` account while running the commands.
 
 It needs Jitsi `stable-9584` (package `2.0.9584`) or newer and the Jitsi Meet
 mobile app `24.3.0` or newer.
