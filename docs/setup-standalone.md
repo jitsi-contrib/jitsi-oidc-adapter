@@ -147,7 +147,8 @@ You may also use environment variables instead of updating this config file.
 
 - `JWT_EXP_SECOND`
 
-  The token expire time
+  The token expire time in seconds\
+  Default: `10800` (3 hours)
 
 - `JWT_ALG` and `JWT_HASH`
 
