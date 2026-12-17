@@ -6,7 +6,7 @@
 - **app client**: the iOS, Android or Electron app.
 - **client flags**: `ios`, `android` and `electron` in the state.
 - **guest**: a user in the meeting without a Jitsi token.
-- **interactive login**: a login with `prompt=consent`, started by Jitsi.
+- **interactive login**: a login without `prompt`, started by Jitsi.
 - **Jitsi token**: the JWT the adapter signs for Jitsi. Called `jwt` in the
   hash.
 - **login failed page**: the page shown when the login fails.

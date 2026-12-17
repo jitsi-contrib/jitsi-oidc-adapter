@@ -27,8 +27,7 @@ The adapter sits behind Jitsi's nginx, which proxies `/oidc/` to it.
 1. Jitsi sends the user to `tokenAuthUrl`, which is `/oidc/auth?state={state}`.
    Jitsi does it on its own when the meeting needs a login and there is no token
    or an expired one. It also does it when the user clicks login.
-2. `/oidc/auth` redirects to the OIDC auth page with `prompt=consent` and the
-   state unchanged.
+2. `/oidc/auth` redirects to the OIDC auth page with the state unchanged.
 3. The OIDC provider redirects to `/oidc/tokenize` with `code` and `state`.
 4. The adapter gets the access token, then the user info, signs the Jitsi token
    and sends the user to the meeting URI. See `contract-jitsi.md`.

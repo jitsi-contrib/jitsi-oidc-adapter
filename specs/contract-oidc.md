@@ -12,20 +12,20 @@ must be there.
 
 GET to `authorization_endpoint`:
 
-| Parameter       | Value                                   |
-| --------------- | --------------------------------------- |
-| `client_id`     | `OIDC_CLIENT_ID`                        |
-| `response_type` | `code`                                  |
-| `scope`         | `OIDC_SCOPES`                           |
-| `prompt`        | `none` for silent login, else `consent` |
-| `redirect_uri`  | `https://<Host header>/oidc/tokenize`   |
-| `state`         | The state from Jitsi, unchanged         |
+| Parameter       | Value                                  |
+| --------------- | -------------------------------------- |
+| `client_id`     | `OIDC_CLIENT_ID`                       |
+| `response_type` | `code`                                 |
+| `scope`         | `OIDC_SCOPES`                          |
+| `prompt`        | `none` for silent login, else not sent |
+| `redirect_uri`  | `https://<Host header>/oidc/tokenize`  |
+| `state`         | The state from Jitsi, unchanged        |
 
 - `redirect_uri` has no query. Why: providers such as Keycloak match the
   registered redirect URI exactly.
-- Open: `prompt=consent` is not the OIDC default. Providers that honour it
-  (Entra ID, Google) may show the consent screen at each login. Needs a test
-  against the provider before a change.
+- No `prompt` for the interactive login. Why: it is the OIDC default, the
+  provider shows only the screens it needs. `prompt=consent` made some providers
+  show the consent screen at every login, e.g. Dex 2.46 or later.
 
 ## Callback
 

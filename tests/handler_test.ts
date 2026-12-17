@@ -203,13 +203,12 @@ Deno.test("auth: redirect to the OIDC auth page", async () => {
     client_id: OIDC_CLIENT_ID,
     response_type: "code",
     scope: OIDC_SCOPES,
-    prompt: "consent",
     redirect_uri: `https://${HOST}/oidc/tokenize`,
     state: STATE,
   });
 });
 
-Deno.test("auth: prompt is none or consent", async () => {
+Deno.test("auth: prompt is none or not sent", async () => {
   resetIdp();
 
   const prompt = async (value: string) => {
@@ -220,7 +219,8 @@ Deno.test("auth: prompt is none or consent", async () => {
   };
 
   assert.equal(await prompt("none"), "none");
-  assert.equal(await prompt("login"), "consent");
+  assert.equal(await prompt("login"), null);
+  assert.equal(await prompt("consent"), null);
 });
 
 Deno.test("auth: unauthorized without a state", async () => {

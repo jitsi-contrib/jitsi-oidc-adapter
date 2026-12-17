@@ -164,25 +164,25 @@ async function ensureEndpoints() {
 // -----------------------------------------------------------------------------
 // Prepare the auth URI for the OIDC auth page.
 // -----------------------------------------------------------------------------
-async function getAuthUri(redirectUri: string, state: string, prompt: string) {
+async function getAuthUri(redirectUri: string, state: string, silent: boolean) {
   await ensureEndpoints();
 
   const params = new URLSearchParams({
     client_id: OIDC_CLIENT_ID,
     response_type: "code",
     scope: OIDC_SCOPES,
-    prompt: prompt,
     redirect_uri: redirectUri,
     state: state,
   });
+  if (silent) params.set("prompt", "none");
 
   return `${AUTH_ENDPOINT}?${params.toString()}`;
 }
 
 // -----------------------------------------------------------------------------
 // Redirect the user to the OIDC auth page to get the short-term auth code.
-// prompt=none asks for a silent login, without any interaction. The only other
-// prompt value is the default one, consent.
+// prompt=none asks for a silent login, without any interaction. Any other
+// login has no prompt, so the OIDC provider shows only the screens it needs.
 // -----------------------------------------------------------------------------
 async function auth(req: Request): Promise<Response> {
   const host = req.headers.get("host");
@@ -194,9 +194,8 @@ async function auth(req: Request): Promise<Response> {
     if (!host) throw new Error("host not found");
     if (!state) throw new Error("state not found");
 
-    const prompt = silent ? "none" : "consent";
     const redirectUri = `https://${host}/oidc/tokenize`;
-    const authPage = await getAuthUri(redirectUri, state, prompt);
+    const authPage = await getAuthUri(redirectUri, state, silent);
 
     return Response.redirect(authPage, STATUS_CODE.Found);
   } catch (e) {
