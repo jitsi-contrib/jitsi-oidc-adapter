@@ -14,7 +14,8 @@ environment. See
 [Jitsi Meet Handbook](https://jitsi.github.io/handbook/docs/devops-guide/devops-guide-docker/)
 for further details.
 
-Tested with Jitsi `stable-10741` images.
+It needs Jitsi `stable-9584` or newer and the Jitsi Meet mobile app `24.3.0` or
+newer.
 
 ## 1. OIDC Adapter
 
