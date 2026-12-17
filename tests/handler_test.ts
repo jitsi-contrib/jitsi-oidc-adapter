@@ -22,7 +22,7 @@ import {
   OIDC_ISSUER_URL,
   OIDC_SCOPES,
 } from "../src/config.ts";
-import { handler, setCryptoKey } from "../src/adapter.ts";
+import { escapeHtml, handler, setCryptoKey } from "../src/adapter.ts";
 
 const HOST = "meet.example.com";
 const IDP = "https://idp.example.com";
@@ -408,6 +408,38 @@ Deno.test("tokenize: failed page for other failures", async (t) => {
       setup();
       const res = await get("/oidc/tokenize", { state: STATE, ...params });
       await assertLoginFailed(res);
+    });
+  }
+});
+
+Deno.test("tokenize: app goes back to the app after a failure", async (t) => {
+  const apps: [string, string][] = [
+    ["ios", `org.jitsi.meet://${HOST}/room#adapter=true`],
+    ["electron", `jitsi-meet://${HOST}/room#adapter=true`],
+    [
+      "android",
+      `intent://${HOST}/room#adapter=true` +
+      "#Intent;scheme=org.jitsi.meet;package=org.jitsi.meet;end",
+    ],
+  ];
+
+  for (const [app, uri] of apps) {
+    await t.step(app, async () => {
+      resetIdp();
+
+      const state = JSON.stringify({ room: "room", [app]: true });
+      const params = { state, error: "access_denied" };
+      const res = await get("/oidc/tokenize", params);
+      const body = await res.text();
+      const href = body.match(/<a href="([^"]*)">/)?.[1];
+      const autoReturn = GUEST_ON_LOGIN_FAILURE && AUTO_RETURN_TO_APP;
+
+      assert.equal(res.status, GUEST_ON_LOGIN_FAILURE ? 200 : 401);
+      assert.equal(href, escapeHtml(uri));
+      assert.equal(
+        res.headers.get("refresh"),
+        autoReturn ? `0; url=${uri}` : null,
+      );
     });
   }
 });
