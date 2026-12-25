@@ -125,6 +125,10 @@ Points that are not obvious:
 
 - The GitHub workflow is manual. It builds `linux/amd64` and `linux/arm64` and
   pushes `latest` and the `LABEL version` of the `Dockerfile` to GHCR.
+- The workflow signs the multi-arch digest with cosign, keyless, with its GitHub
+  identity. Why: there is no key to store or leak. The identity contains the
+  repo, the workflow file name and the branch. Renaming one of them, or running
+  the workflow from another branch, breaks the verification for users.
 - The base image `denoland/deno` is not pinned. Why: it has only exact tags, and
   a pin would stop security fixes until someone bumps it.
 - To update the dependencies, recreate `deno.lock` (see `docs/development.md`).
