@@ -6,6 +6,7 @@
   - [2.2 Token authentication](#22-token-authentication)
   - [2.3 Guest participants](#23-guest-participants)
   - [2.4 Silent login (optional)](#24-silent-login-optional)
+- [3. Verify the image (optional)](#3-verify-the-image-optional)
 
 The setup guide to integrate `Jitsi OIDC Adapter` with a Dockerized Jitsi setup.
 
@@ -159,4 +160,34 @@ Mount this file into Jitsi's `web` container by adding the following line to the
 
 ```yaml
 - ${CONFIG}/web/plugin.head.html:/usr/share/jitsi-meet/plugin.head.html:ro,Z
+```
+
+## 3. Verify the image (optional)
+
+The image has a signature and an attached list of its packages (SBOM). Versions
+up to `v20261217` have no signature and no attached SBOM.
+
+Set the image. To check a specific version, replace `latest` with its tag:
+
+```bash
+IMAGE=ghcr.io/jitsi-contrib/jitsi-oidc-adapter:latest
+```
+
+Check the signature with [cosign](https://github.com/sigstore/cosign) `v3` or
+newer. It shows that the image was built by the GitHub workflow of this project:
+
+```bash
+REPO=https://github.com/jitsi-contrib/jitsi-oidc-adapter
+ID=$REPO/.github/workflows/docker-images.yml@refs/heads/main
+ISS=https://token.actions.githubusercontent.com
+
+cosign verify --certificate-identity $ID --certificate-oidc-issuer $ISS $IMAGE
+```
+
+Show the SBOM. It is in the SPDX format. For ARM, use `linux/arm64`:
+
+```bash
+FORMAT='{{ json (index .SBOM "linux/amd64").SPDX }}'
+
+docker buildx imagetools inspect $IMAGE --format "$FORMAT"
 ```

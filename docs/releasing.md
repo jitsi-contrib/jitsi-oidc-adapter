@@ -7,4 +7,6 @@
   workflow uses this value as the image tag.
 - Run the action manually on GitHub to generate the Docker image.\
   `Actions` -> `jitsi-oidc-adapter` -> `Run workflow`
+- Verify the signature and the SBOM of the new image. See
+  [Verify the image](setup-docker.md#3-verify-the-image-optional).
 - Create a release on GitHub. Use the same version as tag.
