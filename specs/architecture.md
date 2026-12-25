@@ -125,14 +125,11 @@ Points that are not obvious:
 
 - The GitHub workflow is manual. It builds `linux/amd64` and `linux/arm64` and
   pushes `latest` and the `LABEL version` of the `Dockerfile` to GHCR.
-- The workflow signs the multi-arch digest with cosign, keyless, with its GitHub
-  identity. Why: there is no key to store or leak. The identity contains the
-  repo, the workflow file name and the branch. Renaming one of them, or running
-  the workflow from another branch, breaks the verification for users.
-- The workflow attaches an SPDX SBOM to the image, one per platform. It is part
-  of the signed digest, so there is no separate `cosign attest`.
-- The SBOM does not list the JSR packages. `/SBOM/application-dependencies.json`
-  in the image lists them.
+- The workflow signs the multi-arch digest with keyless cosign. Why: there is no
+  key to store or leak.
+- The workflow attaches an SPDX SBOM. The signature covers it, so there is no
+  `cosign attest`. The JSR packages are not in it, they are in
+  `/SBOM/application-dependencies.json` in the image.
 - The base image `denoland/deno` is not pinned. Why: it has only exact tags, and
   a pin would stop security fixes until someone bumps it.
 - To update the dependencies, recreate `deno.lock` (see `docs/development.md`).

@@ -174,14 +174,13 @@ IMAGE=ghcr.io/jitsi-contrib/jitsi-oidc-adapter:latest
 ```
 
 Check the signature with [cosign](https://github.com/sigstore/cosign) `v3` or
-newer. It shows that the image was built by the GitHub workflow of this project:
+newer. It shows that the image was built by a GitHub workflow of this project:
 
 ```bash
-REPO=https://github.com/jitsi-contrib/jitsi-oidc-adapter
-ID=$REPO/.github/workflows/docker-images.yml@refs/heads/main
+REPO=^https://github.com/jitsi-contrib/jitsi-oidc-adapter/
 ISS=https://token.actions.githubusercontent.com
 
-cosign verify --certificate-identity $ID --certificate-oidc-issuer $ISS $IMAGE
+cosign verify --certificate-identity-regexp $REPO --certificate-oidc-issuer $ISS $IMAGE
 ```
 
 Show the SBOM. It is in the SPDX format. For ARM, use `linux/arm64`:
