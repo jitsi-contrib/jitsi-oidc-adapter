@@ -2,7 +2,7 @@
 # prod
 # ------------------------------------------------------------------------------
 FROM denoland/deno
-LABEL version="v20261217"
+LABEL version="v20261225"
 
 WORKDIR /app
 
